@@ -1,0 +1,10 @@
+// MCP 서버: 외부 AI 에 로그인 없이 쓸 수 있는 도구(상품 안내, 보험료 견적, 가입 링크)만 연다.
+// 청약·해지·개인정보 조회 도구는 만들지 않는다 (docs/compliance/channel-mcp.md). 긴급 정지·감사 기록·호출 제한을 둔다.
+dependencies {
+    api project(':channel:channel-common')
+    implementation project(':channel:channel-product')
+    implementation project(':channel:channel-core-client')
+    implementation 'org.springframework.ai:spring-ai-starter-mcp-server-webmvc'
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+}

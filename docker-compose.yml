@@ -23,7 +23,7 @@ services:
       retries: 10
 
   # ── 아래 서비스는 app 프로필에서만 뜬다. `docker compose up -d` 는 지금처럼 DB 만 띄운다. ──
-  # 전체 기동: docker compose --profile app up -d --build  →  http://127.0.0.1:8088
+  # 전체 기동: docker compose --profile app up -d --build  →  현업 화면 http://127.0.0.1:8088, 고객 화면 http://127.0.0.1:8089
   # 개발용 사원 계정(admin01 등)까지 만들려면 AUTH_PROFILES=local 을 함께 준다.
   # 인증 서버가 RS256 으로 서명하고 코어는 그 공개키(JWKS)로 검증하므로 공유 비밀키가 필요 없다.
   # 운영처럼 띄울 때는 AUTH_SIGNING_KEY(서명 개인키, PKCS#8 PEM)를 준다. 없으면 인증 서버가 재기동할 때마다 키가 바뀐다.
@@ -86,6 +86,47 @@ services:
     depends_on:
       - core
       - auth
+    restart: unless-stopped
+
+  # 채널계 (다이렉트 고객 API + MCP 서버). 기간계와 따로 배포하는 앱이며, 기간계는 채널 클라이언트(ch-direct) 토큰으로 HTTP 만 부른다.
+  # 개발용 값(채널 비밀값, 본인인증 해시 키, 운영자 비밀번호)을 쓰려면 CHANNEL_PROFILES=local 과 AUTH_PROFILES=local 을 함께 준다.
+  channel:
+    profiles: ["app"]
+    build:
+      context: .
+      dockerfile: channel/Dockerfile
+    environment:
+      CHANNEL_DB_URL: jdbc:postgresql://postgres-db:5432/insur_core_db?currentSchema=channel
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgrespassword
+      CORE_BASE_URL: http://core:8080
+      CORE_TOKEN_URL: http://auth:8081/auth/oauth2/token
+      CHANNEL_CLIENT_SECRET: ${AUTH_CHANNEL_DIRECT_SECRET:-}
+      IDV_CI_SECRET: ${IDV_CI_SECRET:-}
+      CHANNEL_ADMIN_PASSWORD: ${CHANNEL_ADMIN_PASSWORD:-}
+      CHANNEL_WEB_BASE_URL: ${CHANNEL_WEB_BASE_URL:-http://127.0.0.1:8089}
+      # 고객 화면 nginx 가 넘긴 X-Forwarded-For 로 고객 IP 를 본다 (MCP 호출 제한)
+      FORWARD_HEADERS_STRATEGY: native
+      MCP_ENABLED: ${MCP_ENABLED:-true}
+      SPRING_PROFILES_ACTIVE: ${CHANNEL_PROFILES:-}
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+      core:
+        condition: service_started
+      auth:
+        condition: service_started
+    restart: unless-stopped
+
+  # 고객 화면 (nginx: 정적 파일 + /api, /mcp 를 채널계로). 기간계·인증 서버로 가는 경로는 없다.
+  channel-web:
+    profiles: ["app"]
+    build:
+      context: ./channel-web
+    ports:
+      - "8089:80"
+    depends_on:
+      - channel
     restart: unless-stopped
 
 volumes:

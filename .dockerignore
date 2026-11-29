@@ -2,6 +2,7 @@
 **/.gradle
 **/node_modules
 frontend/dist
+channel-web/dist
 .git
 .idea
 *.iml

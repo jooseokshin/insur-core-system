@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 기능 스위치 TB_CHN_SWITCH, MCP 호출 기록 TB_MCP_CALL_LOG -->
+<mapper namespace="com.insur.channel.mcp.mapper.McpMapper">
+
+    <select id="findSwitch" resultType="com.insur.channel.mcp.mapper.McpMapper$Switch">
+        SELECT SWITCH_CD, ENABLED_YN, REASON, UPD_DT, UPD_BY FROM TB_CHN_SWITCH WHERE SWITCH_CD = #{switchCd}
+    </select>
+
+    <update id="updateSwitch">
+        UPDATE TB_CHN_SWITCH SET ENABLED_YN = #{enabled}, REASON = #{reason}, UPD_DT = #{now}, UPD_BY = #{by}
+         WHERE SWITCH_CD = #{switchCd}
+    </update>
+
+    <insert id="insertCallLog">
+        INSERT INTO TB_MCP_CALL_LOG (TOOL_NM, ARGS_SUMMARY, RESULT_CD, ERROR_CD, ELAPSED_MS, CLIENT_ADDR, CALL_DT)
+        VALUES (#{toolNm}, #{argsSummary}, #{resultCd}, #{errorCd}, #{elapsedMs}, #{clientAddr}, #{callDt})
+    </insert>
+
+    <select id="recentCallLogs" resultType="com.insur.channel.mcp.mapper.McpMapper$CallLog">
+        SELECT LOG_ID, TOOL_NM, ARGS_SUMMARY, RESULT_CD, ERROR_CD, ELAPSED_MS, CLIENT_ADDR, CALL_DT
+          FROM TB_MCP_CALL_LOG ORDER BY LOG_ID DESC LIMIT #{limit}
+    </select>
+</mapper>

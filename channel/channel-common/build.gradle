@@ -1,0 +1,4 @@
+// 채널계 공통: 업무 예외와 오류 응답 모양. 다른 채널계 모듈에 의존하지 않는다.
+dependencies {
+    api 'org.springframework:spring-web'
+}

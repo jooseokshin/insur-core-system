@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 본인인증 TB_IDV, 고객 TB_CUST -->
+<mapper namespace="com.insur.channel.customer.mapper.CustomerMapper">
+
+    <sql id="idvColumns">
+        IDV_ID, CUST_NM, BIRTH_DATE, PHONE_MASK, PHONE_HASH, CODE_HASH, EXPIRES_AT, TRY_CNT, VERIFIED_DT, CI, USED_DT, REG_DT
+    </sql>
+
+    <insert id="insertIdv">
+        INSERT INTO TB_IDV (<include refid="idvColumns"/>)
+        VALUES (#{idvId}, #{custNm}, #{birthDate}, #{phoneMask}, #{phoneHash}, #{codeHash}, #{expiresAt}, 0, NULL, NULL, NULL, #{regDt})
+    </insert>
+
+    <select id="lockIdv" resultType="com.insur.channel.customer.mapper.CustomerMapper$Idv">
+        SELECT <include refid="idvColumns"/> FROM TB_IDV WHERE IDV_ID = #{idvId} FOR UPDATE
+    </select>
+
+    <update id="updateIdvTry">
+        UPDATE TB_IDV SET TRY_CNT = #{tryCnt} WHERE IDV_ID = #{idvId}
+    </update>
+
+    <update id="markIdvVerified">
+        UPDATE TB_IDV SET VERIFIED_DT = #{now}, CI = #{ci} WHERE IDV_ID = #{idvId}
+    </update>
+
+    <update id="markIdvUsed">
+        UPDATE TB_IDV SET USED_DT = #{now} WHERE IDV_ID = #{idvId}
+    </update>
+
+    <select id="nextCustSeq" resultType="long">
+        SELECT nextval('SQ_CUST_NO')
+    </select>
+
+    <sql id="custColumns">
+        CUST_NO, LOGIN_ID, PWD_HASH, CUST_NM, BIRTH_DATE, PHONE_MASK, CI, STAT_CD, FAIL_CNT, LOCK_UNTIL, LAST_LOGIN_DT, REG_DT, UPD_DT
+    </sql>
+
+    <insert id="insertCustomer">
+        INSERT INTO TB_CUST (<include refid="custColumns"/>)
+        VALUES (#{custNo}, #{loginId}, #{pwdHash}, #{custNm}, #{birthDate}, #{phoneMask}, #{ci}, #{statCd}, 0, NULL, NULL, #{regDt}, #{updDt})
+    </insert>
+
+    <select id="findByCustNo" resultType="com.insur.channel.customer.mapper.CustomerMapper$Customer">
+        SELECT <include refid="custColumns"/> FROM TB_CUST WHERE CUST_NO = #{custNo}
+    </select>
+
+    <select id="existsLoginId" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM TB_CUST WHERE LOGIN_ID = #{loginId})
+    </select>
+
+    <select id="existsCi" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM TB_CUST WHERE CI = #{ci})
+    </select>
+
+    <select id="lockByLoginId" resultType="com.insur.channel.customer.mapper.CustomerMapper$Customer">
+        SELECT <include refid="custColumns"/> FROM TB_CUST WHERE LOGIN_ID = #{loginId} FOR UPDATE
+    </select>
+
+    <update id="updateLoginResult">
+        UPDATE TB_CUST
+           SET FAIL_CNT = #{failCnt}, LOCK_UNTIL = #{lockUntil}, LAST_LOGIN_DT = COALESCE(#{lastLoginDt}, LAST_LOGIN_DT), UPD_DT = #{now}
+         WHERE CUST_NO = #{custNo}
+    </update>
+</mapper>

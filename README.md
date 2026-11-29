@@ -19,6 +19,8 @@
 | 코어 백엔드 | `src/` | 상품(주계약·특약), 청약, 계약 조회, 상태 변경, 수납, 배서, 갱신, 보험료 산출, 요율 관리, 사고 접수·손해사정·보험금 지급, 손해율 분석, 요율 영향 시뮬레이션, 업무 현황 API. 토큰을 발급하지 않고 검증만 합니다. |
 | 인증 서버 | `auth-server/` | OAuth 2.1 인가 서버(인가 코드 + PKCE, OIDC). 사원 계정과 역할, 로그인 화면(5회 오류 잠금), 임시 비밀번호 변경, 토큰 발급(RS256), 사원 관리, 로그인 이력 |
 | 현업 화면 | `frontend/` | React + Vite(JavaScript). 역할에 맞는 메뉴와 버튼만 보여 줍니다. |
+| 채널계 | `channel/` | 다이렉트 사이트 백엔드와 MCP 서버. 모듈 7개(기간계 연계, 고객, 상품·견적, 청약·내 계약, MCP, 공통, 실행)를 앱 하나로 배포합니다(:8082). 기간계는 채널 토큰으로 HTTP 만 부릅니다. |
+| 고객 화면 | `channel-web/` | 다이렉트 고객 사이트(React + Vite). 상품·견적, 모의 본인인증 가입, 청약, 내 계약과 가상계좌 안내 |
 
 데이터 접근은 MyBatis(SQL 매퍼) 구조입니다. SQL 은 모두 `src/main/resources/mapper/<업무>/XxxMapper.xml` 에 있고, 서비스는 `mapper` 패키지의 매퍼 인터페이스를 부릅니다(인증 서버도 같은 방식). 스키마는 Flyway 마이그레이션이 관리합니다.
 
@@ -82,13 +84,22 @@ DEV_DATA_TARGET_LR=0.95 scripts/dev-data.sh   # 목표 손해율을 바꿔 생�
 scripts/dev-data.sh --cleanup  # GEN- 데이터만 삭제
 ```
 
+고객 사이트(채널계)도 볼 때:
+
+```bash
+SPRING_PROFILES_ACTIVE=local ./gradlew :channel:channel-app:bootRun   # 채널계 :8082 (기간계·인증 서버가 떠 있어야 함)
+cd channel-web && npm install && npm run dev                        # 고객 화면 http://127.0.0.1:5174
+```
+
+가입할 때 휴대폰 본인인증은 모의라 문자를 보내지 않고 화면에 인증번호를 보여 줍니다. 외부 AI 는 `http://127.0.0.1:8082/mcp`(Streamable HTTP)에 붙이면 상품 목록·설명·견적·가입 링크 도구를 씁니다. 긴급 정지는 `curl -u channel-admin:dev-only-channel-admin -H 'Content-Type: application/json' -d '{"enabled":false,"reason":"점검"}' http://127.0.0.1:8082/admin/mcp/switch` 입니다.
+
 ### 컨테이너로 한 번에
 
 ```bash
-AUTH_PROFILES=local docker compose --profile app up -d --build
+AUTH_PROFILES=local CHANNEL_PROFILES=local docker compose --profile app up -d --build
 ```
 
-http://127.0.0.1:8088 로 접속합니다. `AUTH_PROFILES=local`을 빼면 개발용 계정 없이 뜹니다. 이때는 `AUTH_BOOTSTRAP_ADMIN_PASSWORD`로 첫 관리자(`admin`)를 만들고, 첫 로그인 때 인증 서버 화면에서 비밀번호를 바꿉니다.
+http://127.0.0.1:8088 (현업 화면), http://127.0.0.1:8089 (고객 화면, MCP 는 `/mcp`)로 접속합니다. `AUTH_PROFILES=local`을 빼면 개발용 계정 없이 뜹니다. 이때는 `AUTH_BOOTSTRAP_ADMIN_PASSWORD`로 첫 관리자(`admin`)를 만들고, 첫 로그인 때 인증 서버 화면에서 비밀번호를 바꿉니다.
 
 운영처럼 띄울 때 정할 값:
 
@@ -103,13 +114,13 @@ PKCE 계산(`crypto.subtle`)은 HTTPS(또는 127.0.0.1)에서만 동작하므로
 
 ### CI
 
-GitHub Actions(`.github/workflows/ci.yml`)가 `main`·`develop`으로 푸시하거나 PR을 올릴 때마다 백엔드 테스트(PostgreSQL 서비스 컨테이너), 화면 빌드, Docker 이미지 빌드를 돌립니다.
+GitHub Actions(`.github/workflows/ci.yml`)가 `main`·`develop`으로 푸시하거나 PR을 올릴 때마다 백엔드 테스트(PostgreSQL 서비스 컨테이너), 두 화면 빌드, Docker 이미지 빌드를 돌립니다.
 
 ### 테스트
 
 ```bash
 docker compose up -d
-./gradlew test        # 코어 + 인증 서버 (실제 DB 사용)
+./gradlew test        # 코어 + 인증 서버 + 채널계 (실제 DB 사용)
 ```
 
 ## 문서
@@ -118,3 +129,4 @@ docker compose up -d
 - `docs/architecture.html`: 청약 처리 구조
 - `docs/study/`: 자바 백엔드 학습 문서
 - `docs/compliance/ai-mcp-regulatory-review.md`: AI·MCP 연계 전 규제 검토 (망분리, 금융분야 AI 가이드라인, AI 기본법)
+- `docs/compliance/channel-mcp.md`: 채널계와 MCP 서버 (왜 채널계에 두었나, 도구 범위, 긴급 정지·감사·호출 제한)

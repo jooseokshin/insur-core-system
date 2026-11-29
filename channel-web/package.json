@@ -1,0 +1,21 @@
+{
+  "name": "insur-channel-web",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "다이렉트 보험 고객 화면 (채널계)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-router-dom": "7.18.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.1.2",
+    "vite": "8.3.4"
+  }
+}

@@ -1,0 +1,7 @@
+// 고객: 모의 본인인증, 가입, 계정. 채널 DB(channel 스키마)만 쓰고 기간계는 부르지 않는다.
+dependencies {
+    api project(':channel:channel-common')
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.security:spring-security-crypto'
+}

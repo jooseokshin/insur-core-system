@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 고객-계약 연결 TB_CUST_CONTRACT -->
+<mapper namespace="com.insur.channel.policy.mapper.CustContractMapper">
+
+    <sql id="columns">CONTRACT_NO, CUST_NO, APPL_NO, PRD_CD, GLOBAL_TX_ID, EXPLAINED_DT, REG_DT</sql>
+
+    <insert id="insert">
+        INSERT INTO TB_CUST_CONTRACT (<include refid="columns"/>)
+        VALUES (#{contractNo}, #{custNo}, #{applNo}, #{prdCd}, #{globalTxId}, #{explainedDt}, #{regDt})
+    </insert>
+
+    <select id="findByGlobalTxId" resultType="com.insur.channel.policy.mapper.CustContractMapper$CustContract">
+        SELECT <include refid="columns"/> FROM TB_CUST_CONTRACT WHERE GLOBAL_TX_ID = #{globalTxId}
+    </select>
+
+    <select id="findByContractNo" resultType="com.insur.channel.policy.mapper.CustContractMapper$CustContract">
+        SELECT <include refid="columns"/> FROM TB_CUST_CONTRACT WHERE CONTRACT_NO = #{contractNo}
+    </select>
+
+    <select id="findByCustNo" resultType="com.insur.channel.policy.mapper.CustContractMapper$CustContract">
+        SELECT <include refid="columns"/> FROM TB_CUST_CONTRACT WHERE CUST_NO = #{custNo}
+         ORDER BY REG_DT DESC, CONTRACT_NO DESC
+         LIMIT #{limit}
+    </select>
+</mapper>

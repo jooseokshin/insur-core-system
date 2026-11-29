@@ -1,0 +1,7 @@
+// 기간계 연계: 채널 시스템 토큰(OAuth client credentials)으로 기간계 API 를 부른다. 기간계를 부르는 유일한 모듈이다.
+dependencies {
+    api project(':channel:channel-common')
+    api 'org.springframework.boot:spring-boot-starter-restclient'
+    implementation 'org.springframework.boot:spring-boot-starter-jackson'
+    testImplementation 'org.springframework.boot:spring-boot-restclient-test'
+}

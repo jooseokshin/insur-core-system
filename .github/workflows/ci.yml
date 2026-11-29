@@ -1,7 +1,7 @@
 # CI: 코드가 올라오면 빌드와 테스트를 돌려 깨진 코드가 main 에 들어가지 않게 한다.
-# - backend: 코어 + 인증 서버 테스트 (실제 PostgreSQL 서비스 컨테이너, 로컬 docker-compose 와 같은 버전·시간대)
-# - frontend: React 화면 빌드
-# - docker: 세 서비스 이미지 빌드 확인 (레지스트리에 올리지 않는다)
+# - backend: 코어 + 인증 서버 + 채널계 테스트 (실제 PostgreSQL 서비스 컨테이너, 로컬 docker-compose 와 같은 버전·시간대)
+# - frontend: React 화면 빌드 (현업 화면, 고객 화면)
+# - docker: 다섯 서비스 이미지 빌드 확인 (레지스트리에 올리지 않는다)
 name: CI
 
 on:
@@ -59,7 +59,7 @@ jobs:
           PGPASSWORD: postgrespassword
 
       # JWT_SECRET 과 테스트 시간대는 각 프로젝트 build.gradle 의 test 태스크가 넣는다
-      - name: 코어·인증 서버 테스트
+      - name: 코어·인증 서버·채널계 테스트
         run: ./gradlew test --no-daemon
 
       - name: 테스트 리포트 보관 (실패 시)
@@ -70,6 +70,7 @@ jobs:
           path: |
             build/reports/tests/test
             auth-server/build/reports/tests/test
+            channel/channel-app/build/reports/tests/test
           retention-days: 7
 
   frontend:
@@ -91,11 +92,30 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
 
+  channel-web:
+    name: 고객 화면 빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: channel-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: channel-web/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
   docker:
     name: 이미지 빌드
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [backend, frontend]
+    needs: [backend, frontend, channel-web]
     steps:
       - uses: actions/checkout@v4
 
@@ -107,3 +127,9 @@ jobs:
 
       - name: 화면 이미지
         run: docker build -t insur-web:ci frontend
+
+      - name: 채널계 이미지
+        run: docker build -t insur-channel:ci -f channel/Dockerfile .
+
+      - name: 고객 화면 이미지
+        run: docker build -t insur-channel-web:ci channel-web
