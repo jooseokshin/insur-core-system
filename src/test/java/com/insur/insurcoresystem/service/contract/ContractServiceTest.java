@@ -73,6 +73,8 @@ class ContractServiceTest {
     @Mock
     MedicalCheckService medicalCheckService;
     @Mock
+    com.insur.insurcoresystem.service.vacct.VirtualAccountService virtualAccountService;
+    @Mock
     ContractNumberGenerator contractNumberGenerator;
     @Mock
     ContractMapper contractMapper;
@@ -120,7 +122,7 @@ class ContractServiceTest {
                 SEOUL_CLOCK, productService, medicalCheckService);
         inquiryService = new ContractInquiryService(contractMapper, coverageMapper, historyMapper, productMapper, medicalCheckService);
         statusService = new ContractStatusService(contractMapper, historyMapper, paymentMapper, historyRecorder,
-                claimMapper, medicalCheckService, SEOUL_CLOCK);
+                claimMapper, medicalCheckService, virtualAccountService, SEOUL_CLOCK);
     }
 
     @Test

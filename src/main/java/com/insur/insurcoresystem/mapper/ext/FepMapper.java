@@ -36,10 +36,11 @@ public interface FepMapper {
                    LocalDateTime updDt, String updEmpId, long cnt, long err, long tmo, long blk, Long avgMs) {
     }
 
-    /** 전문 로그 한 줄. 본문은 개인정보라 길이와 SHA-256 만 둔다 */
+    /** 전문 로그 한 줄. 본문은 개인정보라 길이와 SHA-256 만 둔다. direction: OUT 보냄, IN 받음(기관이 보낸 요청) */
     @Builder
-    record MessageLogRow(Long logId, String instCd, String txType, String traceNo, LocalDateTime reqDt, int elapsedMs,
-                         String resultCd, String responseCd, int reqBytes, Integer resBytes, String reqHash, String errorMsg) {
+    record MessageLogRow(Long logId, String instCd, String direction, String txType, String traceNo, LocalDateTime reqDt,
+                         int elapsedMs, String resultCd, String responseCd, int reqBytes, Integer resBytes, String reqHash,
+                         String errorMsg) {
     }
 
     /** 전문 로그 조회 조건. null 인 항목은 조건에서 빠진다. reqFrom 이상 reqTo 미만 */

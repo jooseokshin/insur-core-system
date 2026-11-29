@@ -44,7 +44,7 @@ public class FepAdminService {
     }
 
     /** 전문 로그 한 줄 */
-    public record MessageLog(long logId, String instCd, String txType, String traceNo, LocalDateTime reqDt, int elapsedMs,
+    public record MessageLog(long logId, String instCd, String direction, String txType, String traceNo, LocalDateTime reqDt, int elapsedMs,
                              String resultCd, String responseCd, int reqBytes, Integer resBytes, String reqHash, String errorMsg) {
     }
 
@@ -126,7 +126,7 @@ public class FepAdminService {
                 .reqTo(date == null ? null : date.plusDays(1).atStartOfDay())
                 .limit(limit == null ? 100 : Math.max(1, Math.min(limit, 500)))
                 .build()).stream()
-                .map(r -> new MessageLog(r.logId(), r.instCd(), r.txType(), r.traceNo(), r.reqDt(), r.elapsedMs(), r.resultCd(),
+                .map(r -> new MessageLog(r.logId(), r.instCd(), r.direction(), r.txType(), r.traceNo(), r.reqDt(), r.elapsedMs(), r.resultCd(),
                         r.responseCd(), r.reqBytes(), r.resBytes(), r.reqHash(), r.errorMsg()))
                 .toList();
     }

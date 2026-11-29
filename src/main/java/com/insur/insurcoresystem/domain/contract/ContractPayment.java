@@ -25,6 +25,8 @@ public class ContractPayment {
     public static final String METHOD_CARD = "CARD";
     /** 자동이체 출금 (CMS 배치만 기록, 직원 수납 API 는 받지 않는다) */
     public static final String METHOD_CMS = "CMS";
+    /** 가상계좌 입금 (은행 입금 통지가 기록한다. 직원 수납 API 는 받지 않는다) */
+    public static final String METHOD_VACCT = "VACCT";
 
     /** 납입 일련번호 (발생 순서) */
     private Long paymentId;
@@ -35,7 +37,7 @@ public class ContractPayment {
     /** 납입 금액 (원, 양의 정수) */
     private BigDecimal payAmt;
 
-    /** 납부 방법 (CASH:현금, TRANSFER:계좌이체, CARD:카드, CMS:자동이체 출금) */
+    /** 납부 방법 (CASH:현금, TRANSFER:계좌이체, CARD:카드, CMS:자동이체 출금, VACCT:가상계좌 입금) */
     private String payMethod;
 
     /** 수납 처리 사번 */

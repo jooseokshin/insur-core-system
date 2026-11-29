@@ -139,8 +139,21 @@ export const PAY_METHODS = [
   { code: 'CARD', name: '카드' },
   { code: 'CASH', name: '현금' },
 ];
-/** 납입 내역 표시용 (CMS 는 자동이체 배치만 기록하므로 수납 입력에는 없다) */
-export const PAY_METHODS_ALL = [...PAY_METHODS, { code: 'CMS', name: '자동이체' }];
+/** 납입 내역 표시용 (CMS 는 자동이체 배치, VACCT 는 은행 입금 통지만 기록하므로 수납 입력에는 없다) */
+export const PAY_METHODS_ALL = [...PAY_METHODS, { code: 'CMS', name: '자동이체' }, { code: 'VACCT', name: '가상계좌' }];
+
+/** 가상계좌 상태와 입금 통지 응답코드 (TB_VACCT, TB_VACCT_DEPOSIT, V31) */
+export const VACCT_STAT = [
+  { code: '10', name: '배정 (입금 받음)', tone: 'ok' },
+  { code: '90', name: '회수', tone: 'muted' },
+];
+export const VACCT_RESULTS = [
+  { code: '0000', name: '수납' },
+  { code: 'V101', name: '없는·회수한 계좌' },
+  { code: 'V102', name: '남은 보험료 초과' },
+  { code: 'V103', name: '청약 아님·완납' },
+  { code: 'V104', name: '자동이체 진행 중' },
+];
 
 /** 자동이체 출금 동의 방식 (TB_CMS_MANDATE, V30) */
 export const CONSENT_METHODS = [

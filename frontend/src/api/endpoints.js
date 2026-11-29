@@ -33,6 +33,8 @@ export const contractApi = {
   autoDebitInquiry: (contractNo) => call('/api/contract/autodebit/inquiry', { contractNo }),
   autoDebitRegister: (body, txId) => call('/api/contract/autodebit/register', body, { txId }),
   autoDebitCancel: (contractNo) => call('/api/contract/autodebit/cancel', { contractNo }),
+  vacctInquiry: (contractNo) => call('/api/contract/vacct/inquiry', { contractNo }),
+  vacctIssue: (contractNo) => call('/api/contract/vacct/issue', { contractNo }),
 };
 
 export const productApi = {
@@ -67,6 +69,11 @@ export const payoutApi = {
   verify: (body) => call('/api/payout/account-verify', body),
   request: (body, txId) => call('/api/payout/request', body, { txId }),
   list: (cond) => call('/api/payout/list', cond),
+};
+
+export const vacctApi = {
+  deposits: (cond) => call('/api/admin/vacct/deposit-list', cond),
+  simulateDeposit: (body) => call('/api/admin/vacct/sim-deposit', body),
 };
 
 export const fepApi = {

@@ -10,6 +10,7 @@ import { ClaimReportModal, ContractClaims } from '../claim/ClaimPages';
 import { MileagePanel } from './MileagePanel';
 import { MedicalCheckPanel } from './MedicalCheckPanel';
 import { AutoDebitPanel } from './AutoDebitPanel';
+import { VirtualAccountPanel } from './VirtualAccountPanel';
 
 const TABS = [
   { code: 'coverages', name: '담보' },
@@ -145,6 +146,7 @@ export function ContractDetailPage() {
       {c.insrClsCd === '01' && <MileagePanel contract={c} version={version} onDone={done} />}
       {c.insrClsCd === '05' && <MedicalCheckPanel contract={c} onDone={done} />}
       {['10', '20'].includes(c.ctrStatCd) && <AutoDebitPanel contract={c} version={version} onDone={done} />}
+      <VirtualAccountPanel contract={c} version={version} onDone={done} />
 
       <Panel>
         <div className="tabs" role="tablist">
