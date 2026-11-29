@@ -127,6 +127,16 @@ public class SecurityConfig {
                         .hasAnyRole(Roles.AGENT, Roles.OPERATOR, Roles.ADMIN, Roles.CHANNEL)
                         .requestMatchers(HttpMethod.POST, "/api/contract/autodebit/inquiry")
                         .hasAnyRole(Roles.AGENT, Roles.UNDERWRITER, Roles.OPERATOR, Roles.CLAIM, Roles.ADMIN, Roles.CHANNEL)
+                        // 보험료 가상계좌: 배정은 청약 접수 쪽(설계사·운영·채널), 조회는 계약을 보는 역할 전부,
+                        // 입금 통지 목록은 운영, 모의 은행 입금(개발용)은 관리자
+                        .requestMatchers(HttpMethod.POST, "/api/contract/vacct/issue")
+                        .hasAnyRole(Roles.AGENT, Roles.OPERATOR, Roles.ADMIN, Roles.CHANNEL)
+                        .requestMatchers(HttpMethod.POST, "/api/contract/vacct/inquiry")
+                        .hasAnyRole(Roles.AGENT, Roles.UNDERWRITER, Roles.OPERATOR, Roles.CLAIM, Roles.ADMIN, Roles.CHANNEL)
+                        .requestMatchers(HttpMethod.POST, "/api/admin/vacct/deposit-list")
+                        .hasAnyRole(Roles.OPERATOR, Roles.ADMIN)
+                        .requestMatchers(HttpMethod.POST, "/api/admin/vacct/sim-deposit")
+                        .hasRole(Roles.ADMIN)
                         .requestMatchers(HttpMethod.POST, "/api/batch/cms-debit", "/api/batch/cms-debit-list")
                         .hasAnyRole(Roles.OPERATOR, Roles.ADMIN)
                         // 지급: 보상(보험금)·운영(환급금)

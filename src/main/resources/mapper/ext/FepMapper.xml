@@ -37,14 +37,14 @@
     </update>
 
     <insert id="insertMessageLog">
-        INSERT INTO TB_FEP_MSG_LOG (INST_CD, TX_TYPE, TRACE_NO, REQ_DT, ELAPSED_MS, RESULT_CD, RESPONSE_CD, REQ_BYTES, RES_BYTES,
+        INSERT INTO TB_FEP_MSG_LOG (INST_CD, DIRECTION, TX_TYPE, TRACE_NO, REQ_DT, ELAPSED_MS, RESULT_CD, RESPONSE_CD, REQ_BYTES, RES_BYTES,
                                     REQ_HASH, ERROR_MSG)
-        VALUES (#{instCd}, #{txType}, #{traceNo}, #{reqDt}, #{elapsedMs}, #{resultCd}, #{responseCd}, #{reqBytes}, #{resBytes},
+        VALUES (#{instCd}, COALESCE(#{direction}, 'OUT'), #{txType}, #{traceNo}, #{reqDt}, #{elapsedMs}, #{resultCd}, #{responseCd}, #{reqBytes}, #{resBytes},
                 #{reqHash}, #{errorMsg})
     </insert>
 
     <select id="findMessageLogs" resultType="com.insur.insurcoresystem.mapper.ext.FepMapper$MessageLogRow">
-        SELECT LOG_ID, INST_CD, TX_TYPE, TRACE_NO, REQ_DT, ELAPSED_MS, RESULT_CD, RESPONSE_CD, REQ_BYTES, RES_BYTES, REQ_HASH, ERROR_MSG
+        SELECT LOG_ID, INST_CD, DIRECTION, TX_TYPE, TRACE_NO, REQ_DT, ELAPSED_MS, RESULT_CD, RESPONSE_CD, REQ_BYTES, RES_BYTES, REQ_HASH, ERROR_MSG
           FROM TB_FEP_MSG_LOG
         <where>
             <if test="c.instCd != null">AND INST_CD = #{c.instCd}</if>

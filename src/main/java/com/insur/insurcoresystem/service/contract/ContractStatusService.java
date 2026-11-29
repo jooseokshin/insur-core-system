@@ -1,5 +1,6 @@
 package com.insur.insurcoresystem.service.contract;
 
+import com.insur.insurcoresystem.service.vacct.VirtualAccountService;
 import static com.insur.insurcoresystem.service.contract.ContractSupport.validateGlobalTxId;
 
 import com.insur.insurcoresystem.common.exception.BusinessException;
@@ -45,6 +46,7 @@ public class ContractStatusService {
     private final ClaimMapper claimMapper;
     /** 실손: 승인 전 중복가입 조회 확인, 성립·해지 계약정보 집중 */
     private final MedicalCheckService medicalCheckService;
+    private final VirtualAccountService virtualAccountService;
     /** 업무 시간대(Asia/Seoul) 기준 현재 시각 */
     private final Clock clock;
 
@@ -133,6 +135,10 @@ public class ContractStatusService {
         }
         contractMapper.update(contract);
         historyRecorder.record(contract.getContractNo(), current, next, globalTxId, empId);
+        if (current == ContractStatus.APPLIED) {
+            // 청약 단계를 벗어나면(승인·청약취소) 보험료를 받을 일이 없으므로 가상계좌를 회수한다
+            virtualAccountService.releaseOnStatusChange(contract.getContractNo());
+        }
         // 실손 성립·해지는 신용정보원에 집중한다 (대기열에 쌓고 따로 보낸다). 청약 단계 취소는 집중한 적이 없으므로 보내지 않는다
         if (Contract.INSR_CLS_MEDICAL.equals(contract.getInsrClsCd())
                 && (next == ContractStatus.IN_FORCE || (next == ContractStatus.TERMINATED && current == ContractStatus.IN_FORCE))) {

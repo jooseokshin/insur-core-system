@@ -23,8 +23,17 @@ public class FepMessageLogger {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void log(String instCd, String txType, String traceNo, LocalDateTime reqDt, long elapsedMs, String result,
                     String responseCode, byte[] request, Integer resBytes, String error) {
+        log("OUT", instCd, txType, traceNo, reqDt, elapsedMs, result, responseCode, request, resBytes, error);
+    }
+
+    /**
+     * 방향을 정해 남긴다. IN 은 기관이 보내 온 요청이고, 응답코드·응답 길이는 우리가 돌려준 응답이다.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void log(String direction, String instCd, String txType, String traceNo, LocalDateTime reqDt, long elapsedMs,
+                    String result, String responseCode, byte[] request, Integer resBytes, String error) {
         fepMapper.insertMessageLog(FepMapper.MessageLogRow.builder()
-                .instCd(instCd).txType(txType).traceNo(traceNo).reqDt(reqDt)
+                .direction(direction).instCd(instCd).txType(txType).traceNo(traceNo).reqDt(reqDt)
                 .elapsedMs((int) Math.min(elapsedMs, Integer.MAX_VALUE)).resultCd(result).responseCd(responseCode)
                 .reqBytes(request.length).resBytes(resBytes).reqHash(sha256(request))
                 .errorMsg(error == null ? null : error.length() > 200 ? error.substring(0, 200) : error)

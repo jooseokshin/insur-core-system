@@ -5,6 +5,7 @@ import static com.insur.insurcoresystem.ext.FixedLengthCodec.CHARSET;
 import com.insur.insurcoresystem.ext.ExternalAgencyException;
 import com.insur.insurcoresystem.ext.FixedLengthCodec;
 import com.insur.insurcoresystem.ext.fep.FepHeader;
+import com.insur.insurcoresystem.ext.fep.FepInbound;
 import com.insur.insurcoresystem.ext.fep.FepTransport;
 import com.insur.insurcoresystem.mapper.sim.SimulatorMapper;
 import java.time.Clock;
@@ -15,6 +16,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
@@ -35,11 +38,40 @@ public class BankSimulator implements FepTransport {
 
     private final SimulatorMapper sim;
     private final Clock clock;
+    private final ObjectProvider<FepInbound> inbound;
     private final AtomicBoolean failAll = new AtomicBoolean(false);
+    private final AtomicLong depositSeq = new AtomicLong();
 
-    public BankSimulator(SimulatorMapper sim, Clock clock) {
+    public BankSimulator(SimulatorMapper sim, Clock clock, ObjectProvider<FepInbound> inbound) {
         this.sim = sim;
         this.clock = clock;
+        this.inbound = inbound;
+    }
+
+    /** 모의 은행이 보험사에 보낸 입금 통지의 결과 */
+    public record DepositNoticeResult(String bankTxNo, String responseCode) {
+    }
+
+    /**
+     * 고객이 가상계좌에 입금했을 때 은행이 하는 일을 흉내 낸다: 입금 통지(V100)를 보험사 FEP 로 보내고, 응답이 0000 이면 입금을 받는다.
+     * 실제 은행은 전용선으로 보내고, 응답이 없으면 같은 거래고유번호로 다시 보낸다.
+     *
+     * @param bankTxNo 은행 거래고유번호. null 이면 새로 만든다 (같은 번호로 다시 보내 재전송을 흉내 낼 수 있다)
+     */
+    public DepositNoticeResult notifyDeposit(String bankCd, String vacctNo, long amount, String depositorNm, String bankTxNo) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        String txNo = bankTxNo != null ? bankTxNo
+                : "VD" + now.format(TS) + String.format("%04d", depositSeq.incrementAndGet() % 10_000);
+        Map<String, Object> body = new HashMap<>();
+        body.put("bankCd", bankCd);
+        body.put("vacctNo", vacctNo);
+        body.put("amount", amount);
+        body.put("depositorNm", depositorNm);
+        body.put("depositDt", now.format(TS));
+        String request = FepHeader.request(FepHeader.REQUEST, BankLayouts.VACCT_DEPOSIT, bankCd, txNo, now,
+                FixedLengthCodec.encode(BankLayouts.VACCT_DEPOSIT_REQ, body));
+        byte[] response = inbound.getObject().receive(BankLayouts.INST, request.getBytes(CHARSET));
+        return new DepositNoticeResult(txNo, FepHeader.parse(new String(response, CHARSET)).get("responseCode"));
     }
 
     public void setFailAll(boolean fail) {
