@@ -11,8 +11,9 @@ import org.apache.ibatis.annotations.Mapper;
 @Mapper
 public interface CustContractMapper {
 
+    /** entryPath: WEB 홈페이지, APP 모바일 앱 ({@link com.insur.channel.policy.EntryPath}) */
     record CustContract(String contractNo, String custNo, String applNo, String prdCd, String globalTxId,
-                        LocalDateTime explainedDt, LocalDateTime regDt) {
+                        LocalDateTime explainedDt, LocalDateTime regDt, String entryPath) {
     }
 
     void insert(CustContract row);

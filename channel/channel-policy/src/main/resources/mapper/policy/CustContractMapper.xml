@@ -3,11 +3,11 @@
 <!-- 고객-계약 연결 TB_CUST_CONTRACT -->
 <mapper namespace="com.insur.channel.policy.mapper.CustContractMapper">
 
-    <sql id="columns">CONTRACT_NO, CUST_NO, APPL_NO, PRD_CD, GLOBAL_TX_ID, EXPLAINED_DT, REG_DT</sql>
+    <sql id="columns">CONTRACT_NO, CUST_NO, APPL_NO, PRD_CD, GLOBAL_TX_ID, EXPLAINED_DT, REG_DT, ENTRY_PATH</sql>
 
     <insert id="insert">
         INSERT INTO TB_CUST_CONTRACT (<include refid="columns"/>)
-        VALUES (#{contractNo}, #{custNo}, #{applNo}, #{prdCd}, #{globalTxId}, #{explainedDt}, #{regDt})
+        VALUES (#{contractNo}, #{custNo}, #{applNo}, #{prdCd}, #{globalTxId}, #{explainedDt}, #{regDt}, #{entryPath})
     </insert>
 
     <select id="findByGlobalTxId" resultType="com.insur.channel.policy.mapper.CustContractMapper$CustContract">

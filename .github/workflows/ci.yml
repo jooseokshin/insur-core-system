@@ -1,7 +1,7 @@
 # CI: 코드가 올라오면 빌드와 테스트를 돌려 깨진 코드가 main 에 들어가지 않게 한다.
 # - backend: 코어 + 인증 서버 + 채널계 테스트 (실제 PostgreSQL 서비스 컨테이너, 로컬 docker-compose 와 같은 버전·시간대)
-# - frontend: React 화면 빌드 (현업 화면, 고객 화면)
-# - docker: 다섯 서비스 이미지 빌드 확인 (레지스트리에 올리지 않는다)
+# - frontend·channel-web·channel-mobile-web: React 화면 빌드 (현업 화면, 고객 화면, 모바일 앱 화면)
+# - docker: 일곱 서비스 이미지 빌드 확인 (레지스트리에 올리지 않는다)
 name: CI
 
 on:
@@ -71,6 +71,8 @@ jobs:
             build/reports/tests/test
             auth-server/build/reports/tests/test
             channel/channel-app/build/reports/tests/test
+            channel/channel-mobile-app/build/reports/tests/test
+            channel/channel-mcp/build/reports/tests/test
           retention-days: 7
 
   frontend:
@@ -111,11 +113,30 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
 
+  channel-mobile-web:
+    name: 모바일 앱 화면 빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: channel-mobile-web
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: channel-mobile-web/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
   docker:
     name: 이미지 빌드
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [backend, frontend, channel-web]
+    needs: [backend, frontend, channel-web, channel-mobile-web]
     steps:
       - uses: actions/checkout@v4
 
@@ -133,3 +154,9 @@ jobs:
 
       - name: 고객 화면 이미지
         run: docker build -t insur-channel-web:ci channel-web
+
+      - name: 모바일 앱 서버 이미지
+        run: docker build -t insur-channel-mobile:ci -f channel/mobile.Dockerfile .
+
+      - name: 모바일 앱 화면 이미지
+        run: docker build -t insur-channel-mobile-web:ci channel-mobile-web

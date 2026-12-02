@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 앱 리프레시 토큰 TB_MOB_REFRESH_TOKEN -->
+<mapper namespace="com.insur.channel.mobile.mapper.RefreshTokenMapper">
+
+    <insert id="insert">
+        INSERT INTO TB_MOB_REFRESH_TOKEN (FAMILY_ID, CUST_NO, TOKEN_HASH, DEVICE_NM, ISSUED_DT, EXPIRES_DT, FAMILY_EXPIRES_DT)
+        VALUES (#{familyId}, #{custNo}, #{tokenHash}, #{deviceNm}, #{issuedDt}, #{expiresDt}, #{familyExpiresDt})
+    </insert>
+
+    <select id="findForUpdateByHash" resultType="com.insur.channel.mobile.mapper.RefreshTokenMapper$RefreshToken">
+        SELECT TOKEN_ID, FAMILY_ID, CUST_NO, TOKEN_HASH, DEVICE_NM, ISSUED_DT, EXPIRES_DT, FAMILY_EXPIRES_DT, USED_DT, REVOKED_DT, REVOKE_RSN
+          FROM TB_MOB_REFRESH_TOKEN
+         WHERE TOKEN_HASH = #{tokenHash}
+           FOR UPDATE
+    </select>
+
+    <update id="markUsed">
+        UPDATE TB_MOB_REFRESH_TOKEN SET USED_DT = #{usedDt} WHERE TOKEN_ID = #{tokenId} AND USED_DT IS NULL
+    </update>
+
+    <update id="revokeFamily">
+        UPDATE TB_MOB_REFRESH_TOKEN SET REVOKED_DT = #{revokedDt}, REVOKE_RSN = #{revokeRsn}
+         WHERE FAMILY_ID = #{familyId} AND REVOKED_DT IS NULL
+    </update>
+</mapper>

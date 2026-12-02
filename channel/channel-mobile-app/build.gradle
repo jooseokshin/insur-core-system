@@ -1,0 +1,27 @@
+// 모바일 앱 서버: 모바일 앱이 부르는 API (./gradlew :channel:channel-mobile-app:bootRun, 포트 8083). 웹(channel-app)과 따로 배포한다.
+// 고객·상품·청약 모듈을 웹과 같이 쓰고(같은 고객 계정, 같은 ch-direct 채널), 로그인만 앱 방식(액세스 토큰 + 회전하는 리프레시 토큰)이다.
+// MCP 모듈은 넣지 않는다: MCP 는 웹 앱(channel-app)에 있고 이 서버의 공개 API(상품·견적)를 HTTP 로 부른다.
+apply plugin: 'org.springframework.boot'
+
+dependencies {
+    implementation project(':channel:channel-common')
+    implementation project(':channel:channel-schema')
+    implementation project(':channel:channel-core-client')
+    implementation project(':channel:channel-customer')
+    implementation project(':channel:channel-product')
+    implementation project(':channel:channel-policy')
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-security'
+    implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
+    implementation 'org.springframework.boot:spring-boot-starter-flyway'
+    implementation 'org.flywaydb:flyway-database-postgresql'
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+    runtimeOnly 'org.postgresql:postgresql'
+    testImplementation testFixtures(project(':channel:channel-core-client'))
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
+}
+
+bootJar {
+    archiveFileName = 'insur-channel-mobile.jar'
+}

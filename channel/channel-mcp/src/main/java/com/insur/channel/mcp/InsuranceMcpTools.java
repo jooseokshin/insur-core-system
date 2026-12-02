@@ -1,10 +1,7 @@
 package com.insur.channel.mcp;
 
 import com.insur.channel.common.ChannelException;
-import com.insur.channel.coreclient.CoreApi;
-import com.insur.channel.product.ProductCatalog;
-import com.insur.channel.product.QuoteService;
-import com.insur.channel.product.RatingGuide;
+import com.insur.channel.mcp.mobile.MobileApi;
 import java.math.BigDecimal;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -20,6 +17,8 @@ import org.springframework.stereotype.Component;
  * 외부 AI 에 여는 MCP 도구. 모두 로그인이 필요 없고 개인정보를 받지 않으며 아무것도 바꾸지 않는다(읽기 전용).
  * 청약은 도구로 하지 않는다: 가입 링크만 주고, 고객이 홈페이지에서 본인인증·상품 설명 확인을 거쳐 직접 한다
  * (docs/compliance/channel-mcp.md).
+ * 상품·견적 데이터는 모바일 앱 서버의 공개 API({@link MobileApi})로 얻는다. 판매 상품 캐시와 견적 기본값(시작일, 기간, 필수 담보)은
+ * 모바일 서버가 정하므로 앱 화면과 AI 가 같은 견적을 받는다.
  */
 @Component
 public class InsuranceMcpTools {
@@ -28,14 +27,12 @@ public class InsuranceMcpTools {
     static final String NOTICE = "이 정보는 참고용 안내이며 보험 가입 권유가 아닙니다. 보장 내용과 보험료는 가입 전에 홈페이지의 상품 설명서와 약관으로 확인해야 하고, "
             + "실제 보험료는 청약할 때 본인 생년월일로 다시 계산됩니다. (개발용 표본 요율이며 실제 판매 상품이 아닙니다)";
 
-    private final ProductCatalog catalog;
-    private final QuoteService quotes;
+    private final MobileApi mobile;
     private final McpGuard guard;
     private final McpProperties props;
 
-    public InsuranceMcpTools(ProductCatalog catalog, QuoteService quotes, McpGuard guard, McpProperties props) {
-        this.catalog = catalog;
-        this.quotes = quotes;
+    public InsuranceMcpTools(MobileApi mobile, McpGuard guard, McpProperties props) {
+        this.mobile = mobile;
         this.guard = guard;
         this.props = props;
     }
@@ -83,9 +80,10 @@ public class InsuranceMcpTools {
     public ProductList listProducts(
             @McpToolParam(required = false, description = "보험종목 코드 01~05. 비우면 전체") String insuranceClass) {
         return guard.call("list_products", "insuranceClass=" + insuranceClass, () -> new ProductList(
-                catalog.onSale().stream()
-                        .filter(p -> insuranceClass == null || insuranceClass.isBlank() || p.insrClsCd().equals(insuranceClass.trim()))
-                        .map(p -> new ProductSummary(p.prdCd(), p.prdNm(), RatingGuide.className(p.insrClsCd()), p.prdDesc(), term(p)))
+                mobile.products().stream()
+                        .filter(v -> insuranceClass == null || insuranceClass.isBlank() || v.product().insrClsCd().equals(insuranceClass.trim()))
+                        .map(v -> new ProductSummary(v.product().prdCd(), v.product().prdNm(), v.className(), v.product().prdDesc(),
+                                term(v.product())))
                         .toList(),
                 NOTICE));
     }
@@ -95,14 +93,16 @@ public class InsuranceMcpTools {
             annotations = @McpTool.McpAnnotations(readOnlyHint = true, destructiveHint = false, idempotentHint = true, openWorldHint = false))
     public ProductDetail getProduct(@McpToolParam(description = "상품 코드 (list_products 의 prdCd)") String prdCd) {
         return guard.call("get_product", "prdCd=" + prdCd, () -> {
-            CoreApi.Product p = catalog.require(prdCd);
-            return new ProductDetail(p.prdCd(), p.prdNm(), RatingGuide.className(p.insrClsCd()), p.prdDesc(), term(p), p.saleTo(),
+            MobileApi.ProductView v = mobile.product(prdCd);
+            MobileApi.Product p = v.product();
+            return new ProductDetail(p.prdCd(), p.prdNm(), v.className(), p.prdDesc(), term(p), p.saleTo(),
                     p.coverages().stream().map(c -> new CoverageInfo(c.cvrgCd(), c.cvrgNm(), "MAIN".equals(c.cvrgType()) ? "기본" : "특약",
                             c.required(), c.minIsrdAmt(), c.maxIsrdAmt(), c.deductibleAmt())).toList(),
-                    RatingGuide.fields(p.insrClsCd()).stream().map(f -> new InputInfo(
+                    v.ratingFields().stream().map(f -> new InputInfo(
                             f.derivedFromBirth() ? "age" : f.key(), f.derivedFromBirth() ? "만 나이" : f.label(),
-                            f.options().stream().map(o -> o.code() + " " + o.name()).toList(), f.min(), f.max())).toList(),
-                    RatingGuide.MEDICAL.equals(p.insrClsCd()), NOTICE);
+                            f.options() == null ? List.of() : f.options().stream().map(o -> o.code() + " " + o.name()).toList(),
+                            f.min(), f.max())).toList(),
+                    v.creditInfoConsentRequired(), NOTICE);
         });
     }
 
@@ -122,18 +122,20 @@ public class InsuranceMcpTools {
         String args = "prdCd=" + prdCd + ",start=" + startDate + ",end=" + endDate + ",age=" + age + ",dg=" + discountGrade
                 + ",sg=" + structureGrade + ",tr=" + travelRegion + ",cv=" + (coverages == null ? 0 : coverages.size());
         return guard.call("quote_premium", args, () -> {
-            CoreApi.Product p = catalog.require(prdCd);
-            boolean driver = RatingGuide.fields(p.insrClsCd()).stream().anyMatch(f -> f.key().equals("driverAge"));
-            boolean insured = RatingGuide.fields(p.insrClsCd()).stream().anyMatch(f -> f.key().equals("insuredAge"));
-            CoreApi.Rating rating = new CoreApi.Rating(driver ? age : null, blank(discountGrade), blank(structureGrade),
+            // 나이를 어느 칸에 넣을지는 상품의 입력 항목으로 정한다 (자동차·운전자 = 운전자 나이, 여행·실손 = 피보험자 나이)
+            MobileApi.ProductView v = mobile.product(prdCd);
+            boolean driver = v.ratingFields().stream().anyMatch(f -> f.key().equals("driverAge"));
+            boolean insured = v.ratingFields().stream().anyMatch(f -> f.key().equals("insuredAge"));
+            MobileApi.Rating rating = new MobileApi.Rating(driver ? age : null, blank(discountGrade), blank(structureGrade),
                     blank(travelRegion) == null ? null : travelRegion.trim().toUpperCase(), insured ? age : null);
-            List<CoreApi.CoverageAmount> cv = new ArrayList<>();
+            List<MobileApi.CoverageAmount> cv = new ArrayList<>();
             if (coverages != null) {
                 for (CoverageChoice c : coverages) {
-                    cv.add(new CoreApi.CoverageAmount(c.cvrgCd(), c.insuredAmount() == null ? null : BigDecimal.valueOf(c.insuredAmount())));
+                    cv.add(new MobileApi.CoverageAmount(c.cvrgCd(), c.insuredAmount() == null ? null : BigDecimal.valueOf(c.insuredAmount())));
                 }
             }
-            QuoteService.QuoteResult r = quotes.quote(new QuoteService.QuoteInput(prdCd, date(startDate), date(endDate), rating, cv));
+            MobileApi.QuoteResult r = mobile.quote(new MobileApi.QuoteInput(prdCd, date(startDate), date(endDate), rating, cv));
+            MobileApi.Product p = r.product();
             return new QuoteAnswer(p.prdCd(), p.prdNm(), r.request().startDate(), r.request().endDate(), r.quote().days(),
                     r.quote().coverages().stream().map(c -> new QuoteLine(c.cvrgCd(), c.cvrgNm(), c.isrdAmt(), c.prem())).toList(),
                     r.quote().totalPremium(), link(p.prdCd(), r.request().startDate(), r.request().endDate()), NOTICE);
@@ -149,7 +151,7 @@ public class InsuranceMcpTools {
             @McpToolParam(required = false, description = "보험 시작일 yyyy-MM-dd") String startDate,
             @McpToolParam(required = false, description = "보험 종료일 yyyy-MM-dd") String endDate) {
         return guard.call("get_application_link", "prdCd=" + prdCd, () -> {
-            CoreApi.Product p = catalog.require(prdCd);
+            MobileApi.Product p = mobile.product(prdCd).product();
             return new ApplicationLink(link(p.prdCd(), date(startDate), date(endDate)),
                     "링크에서 휴대폰 본인인증으로 가입·로그인한 뒤 상품 설명을 확인하고 청약합니다. 보험료는 가상계좌로 냅니다.", NOTICE);
         });
@@ -166,7 +168,7 @@ public class InsuranceMcpTools {
         return sb.toString();
     }
 
-    private static String term(CoreApi.Product p) {
+    private static String term(MobileApi.Product p) {
         if (p.minTermDays() == null && p.maxTermDays() == null) {
             return "제한 없음 (보통 1년)";
         }

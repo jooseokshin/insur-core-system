@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.insur.channel.coreclient.FakeCoreApi;
 import com.insur.channel.product.ProductCatalog;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
@@ -162,7 +163,9 @@ class CustomerApplicationIntegrationTest {
         assertThat(applied.totalPremium()).isEqualByComparingTo(applied.coverages().stream().map(c -> c.prem())
                 .reduce(java.math.BigDecimal.ZERO, java.math.BigDecimal::add));
 
-        mvc.perform(get("/api/my/contracts").session(s)).andExpect(jsonPath("$[0].contractNo").value(no));
+        mvc.perform(get("/api/my/contracts").session(s)).andExpect(jsonPath("$[0].contractNo").value(no))
+                .andExpect(jsonPath("$[0].entryPath").value("WEB"));
+        assertThat(jdbc.queryForObject("SELECT ENTRY_PATH FROM TB_CUST_CONTRACT WHERE CONTRACT_NO = ?", String.class, no)).isEqualTo("WEB");
         mvc.perform(post("/api/my/contracts/" + no + "/vacct").with(csrf()).session(s))
                 .andExpect(jsonPath("$.account.vacctNo").value("56200000000099"));
 

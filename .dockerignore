@@ -6,3 +6,4 @@ channel-web/dist
 .git
 .idea
 *.iml
+channel-mobile-web/dist

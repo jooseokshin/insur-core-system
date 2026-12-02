@@ -1,7 +1,5 @@
-package com.insur.channel.app;
+package com.insur.channel.common;
 
-import com.insur.channel.common.ChannelException;
-import com.insur.channel.common.ErrorBody;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;

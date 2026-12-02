@@ -1,9 +1,10 @@
 // 채널계 실행 모듈: 모듈을 묶어 하나로 배포한다 (./gradlew :channel:channel-app:bootRun, 포트 8082).
-// 보안 설정, DB(channel 스키마) 마이그레이션, 설정 파일이 여기에 있다.
+// 보안 설정과 설정 파일이 여기에 있다. DB(channel 스키마) 마이그레이션은 모바일 앱과 같이 쓰므로 channel-schema 에 있다.
 apply plugin: 'org.springframework.boot'
 
 dependencies {
     implementation project(':channel:channel-common')
+    implementation project(':channel:channel-schema')
     implementation project(':channel:channel-core-client')
     implementation project(':channel:channel-customer')
     implementation project(':channel:channel-product')
@@ -15,6 +16,7 @@ dependencies {
     implementation 'org.flywaydb:flyway-database-postgresql'
     implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
     runtimeOnly 'org.postgresql:postgresql'
+    testImplementation testFixtures(project(':channel:channel-core-client'))
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 }

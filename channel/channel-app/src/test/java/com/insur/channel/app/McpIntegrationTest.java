@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.insur.channel.mcp.McpGuard;
+import com.insur.channel.coreclient.FakeCoreApi;
 import com.insur.channel.product.ProductCatalog;
 import com.jayway.jsonpath.JsonPath;
 import java.util.List;
@@ -23,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 /**
- * MCP 서버: 도구 목록, 견적 도구, 긴급 정지, 감사 기록, 운영자 인증. 호출 기록이 커밋되므로 트랜잭션 없이 돌리고 끝에 지운다.
+ * MCP 서버: 도구 목록, 견적 도구(모바일 서버 API 경유), 긴급 정지, 감사 기록, 운영자 인증. 호출 기록이 커밋되므로 트랜잭션 없이 돌리고 끝에 지운다.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -38,6 +39,8 @@ class McpIntegrationTest {
     @Autowired
     ProductCatalog catalog;
     @Autowired
+    InProcessMobileApi mobile;
+    @Autowired
     McpGuard guard;
     @Autowired
     JdbcTemplate jdbc;
@@ -47,6 +50,7 @@ class McpIntegrationTest {
     @BeforeEach
     void setUp() {
         core.reset();
+        mobile.reset();
         catalog.evict();
         guard.setSwitch(true, "시험", "test");
         lastLogId = jdbc.queryForObject("SELECT COALESCE(MAX(LOG_ID), 0) FROM TB_MCP_CALL_LOG", Long.class);
@@ -84,6 +88,12 @@ class McpIntegrationTest {
         assertThat((Boolean) JsonPath.read(res, "$.result.isError")).isFalse();
         String text = JsonPath.read(res, "$.result.content[0].text");
         assertThat(text).contains("\"applicationUrl\":\"http://127.0.0.1:5174/apply?prdCd=TRV-T").contains("가입 권유가 아닙니다");
+        // MCP 는 모바일 서버 견적 API 를 부르고, 모바일 서버가 기본값(시작일·필수 담보)을 채워 기간계를 부른다
+        assertThat(mobile.quotes).singleElement().satisfies(q -> {
+            assertThat(q.rating().insuredAge()).isEqualTo(33);
+            assertThat(q.startDate()).isNull();
+            assertThat(q.coverages()).isEmpty();
+        });
         assertThat(core.quotes).singleElement().satisfies(q -> {
             assertThat(q.rating().insuredAge()).isEqualTo(33);
             assertThat(q.rating().driverAge()).isNull();
@@ -98,6 +108,24 @@ class McpIntegrationTest {
         String res = rpc("tools/call", "{\"name\":\"get_product\",\"arguments\":{\"prdCd\":\"NOPE\"}}");
         assertThat((Boolean) JsonPath.read(res, "$.result.isError")).isTrue();
         assertThat(jdbc.queryForObject("SELECT ERROR_CD FROM TB_MCP_CALL_LOG WHERE LOG_ID > ?", String.class, lastLogId)).isEqualTo("E-QTE-001");
+    }
+
+    @Test
+    void 모바일_서버가_멈추면_도구_오류_E_MCP_004_로_답하고_기록한다() throws Exception {
+        mobile.down = true;
+        String res = rpc("tools/call", "{\"name\":\"list_products\",\"arguments\":{}}");
+        assertThat((Boolean) JsonPath.read(res, "$.result.isError")).isTrue();
+        assertThat(jdbc.queryForObject("SELECT RESULT_CD || ':' || ERROR_CD FROM TB_MCP_CALL_LOG WHERE LOG_ID > ?", String.class, lastLogId))
+                .isEqualTo("ERROR:E-MCP-004");
+    }
+
+    @Test
+    void 상품_설명은_모바일_서버의_입력_항목을_나이_하나로_묶어_준다() throws Exception {
+        String res = rpc("tools/call", "{\"name\":\"get_product\",\"arguments\":{\"prdCd\":\"MED-T\"}}");
+        String text = JsonPath.read(res, "$.result.content[0].text");
+        assertThat((String) JsonPath.read(text, "$.insuranceClass")).isEqualTo("실손의료");
+        assertThat((List<String>) JsonPath.read(text, "$.quoteInputs[*].key")).containsExactly("age");
+        assertThat((Boolean) JsonPath.read(text, "$.creditInfoConsentRequired")).isTrue();
     }
 
     @Test

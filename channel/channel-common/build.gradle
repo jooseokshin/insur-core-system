@@ -1,4 +1,5 @@
-// 채널계 공통: 업무 예외와 오류 응답 모양. 다른 채널계 모듈에 의존하지 않는다.
+// 채널계 공통: 업무 예외와 오류 응답 모양, 오류 응답 처리(ErrorAdvice, 웹 앱·모바일 앱이 같이 쓴다). 다른 채널계 모듈에 의존하지 않는다.
 dependencies {
     api 'org.springframework:spring-web'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
 }

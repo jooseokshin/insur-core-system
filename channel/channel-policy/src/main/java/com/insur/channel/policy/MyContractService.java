@@ -29,13 +29,14 @@ public class MyContractService {
     }
 
     public record Summary(String contractNo, String prdCd, String prdNm, String ctrStatCd, java.time.LocalDate startDate,
-                          java.time.LocalDate endDate, java.math.BigDecimal totalPremium) {
+                          java.time.LocalDate endDate, java.math.BigDecimal totalPremium, String entryPath) {
     }
 
     public List<Summary> list(String custNo) {
         return mapper.findByCustNo(custNo, LIST_LIMIT).stream().map(row -> {
             CoreApi.Contract c = core.contract(row.contractNo());
-            return new Summary(c.contractNo(), c.prdCd(), c.prdNm(), c.ctrStatCd(), c.startDate(), c.endDate(), c.totalPremium());
+            return new Summary(c.contractNo(), c.prdCd(), c.prdNm(), c.ctrStatCd(), c.startDate(), c.endDate(), c.totalPremium(),
+                    row.entryPath());
         }).toList();
     }
 

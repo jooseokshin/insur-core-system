@@ -16,7 +16,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 /**
- * 로그인한 고객의 웹 청약. 다이렉트는 계약자 = 피보험자 = 고객 본인만 받는다(대리 가입 없음).
+ * 로그인한 고객의 청약 (웹·앱 공통, 가입 경로는 {@link EntryPath} 로 남긴다). 다이렉트는 계약자 = 피보험자 = 고객 본인만 받는다(대리 가입 없음).
  * <ol>
  *     <li>상품 설명(중요 사항)을 확인했다는 표시가 있어야 한다 (설명의무를 화면으로 대신하므로 기록을 남긴다)</li>
  *     <li>나이는 고객 생년월일과 보험 시작일로 채널계가 넣는다 (고객이 적은 나이는 쓰지 않는다)</li>
@@ -33,13 +33,16 @@ public class ApplicationService {
     private final CustomerService customers;
     private final CustContractMapper mapper;
     private final Clock clock;
+    private final EntryPath entryPath;
 
-    public ApplicationService(CoreApi core, QuoteService quotes, CustomerService customers, CustContractMapper mapper, Clock clock) {
+    public ApplicationService(CoreApi core, QuoteService quotes, CustomerService customers, CustContractMapper mapper, Clock clock,
+                              EntryPath entryPath) {
         this.core = core;
         this.quotes = quotes;
         this.customers = customers;
         this.mapper = mapper;
         this.clock = clock;
+        this.entryPath = entryPath;
     }
 
     public record ApplicationInput(String prdCd, LocalDate startDate, LocalDate endDate, CoreApi.Rating rating,
@@ -88,7 +91,7 @@ public class ApplicationService {
                 quote.coverages().stream().map(c -> new CoreApi.ApplyCoverage(c.cvrgCd(), c.isrdAmt(), c.prem())).toList()));
         try {
             mapper.insert(new CustContractMapper.CustContract(applied.contractNo(), custNo, applied.applNo(), req.prdCd(), globalTxId,
-                    explainedAt, LocalDateTime.now(clock)));
+                    explainedAt, LocalDateTime.now(clock), entryPath.name()));
         } catch (DuplicateKeyException e) {
             // 같은 키로 동시에 두 번 들어옴: 먼저 넣은 쪽이 있다
             return replay(custNo, mapper.findByGlobalTxId(globalTxId).orElseThrow(() -> e));
