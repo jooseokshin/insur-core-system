@@ -2,7 +2,6 @@ package com.insur.insurcoresystem.ext.outbox;
 
 import com.insur.insurcoresystem.common.exception.BusinessException;
 import com.insur.insurcoresystem.ext.TraceNumbers;
-import com.insur.insurcoresystem.mapper.ext.OutboxMapper;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.List;

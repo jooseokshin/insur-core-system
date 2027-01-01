@@ -1,0 +1,6 @@
+// 상품·견적: 판매 중인 상품 안내와 보험료 견적. 기간계 상품·산출 API 를 core-client 로 부른다.
+dependencies {
+    api project(':channel:channel-common')
+    api project(':channel:channel-core-client')
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+}

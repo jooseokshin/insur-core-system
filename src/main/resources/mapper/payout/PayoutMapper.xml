@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 지급 원장 TB_PAY_OUT -->
-<mapper namespace="com.insur.insurcoresystem.mapper.payout.PayoutMapper">
+<mapper namespace="com.insur.insurcoresystem.payout.mapper.PayoutMapper">
 
     <sql id="payoutColumns">
         PAYOUT_ID, SRC_TYPE, SRC_NO, CONTRACT_NO, PAY_AMT, BANK_CD, ACCOUNT_MASK, HOLDER_NM, STAT_CD, TRACE_NO, SEND_COUNT,
         INQUIRY_COUNT, NEXT_TRY_DT, RESULT_CD, RESULT_MSG, REQ_EMP_ID, REQ_DT, SENT_DT, DONE_DT
     </sql>
 
-    <select id="findClaimSource" resultType="com.insur.insurcoresystem.mapper.payout.PayoutMapper$Source">
+    <select id="findClaimSource" resultType="com.insur.insurcoresystem.payout.mapper.PayoutMapper$Source">
         SELECT CONTRACT_NO, TOTAL_PAY_AMT AS AMOUNT FROM TB_CLM WHERE CLM_NO = #{clmNo} AND CLM_STAT_CD = '40' AND TOTAL_PAY_AMT &gt; 0
     </select>
 
-    <select id="findMileageSource" resultType="com.insur.insurcoresystem.mapper.payout.PayoutMapper$Source">
+    <select id="findMileageSource" resultType="com.insur.insurcoresystem.payout.mapper.PayoutMapper$Source">
         SELECT CONTRACT_NO, REFUND_AMT AS AMOUNT FROM TB_CTR_MILEAGE
          WHERE CONTRACT_NO = #{contractNo} AND MIL_STAT_CD = '20' AND REFUND_AMT &gt; 0
     </select>
@@ -28,11 +28,11 @@
                 #{traceNo}, #{now}, #{reqEmpId}, #{now}, #{globalTxId})
     </insert>
 
-    <select id="findByGlobalTxId" resultType="com.insur.insurcoresystem.service.payout.dto.PayoutResponses$Payout">
+    <select id="findByGlobalTxId" resultType="com.insur.insurcoresystem.payout.dto.PayoutResponses$Payout">
         SELECT <include refid="payoutColumns"/> FROM TB_PAY_OUT WHERE GLOBAL_TX_ID = #{globalTxId}
     </select>
 
-    <select id="search" resultType="com.insur.insurcoresystem.service.payout.dto.PayoutResponses$Payout">
+    <select id="search" resultType="com.insur.insurcoresystem.payout.dto.PayoutResponses$Payout">
         SELECT <include refid="payoutColumns"/> FROM TB_PAY_OUT
         <where>
             <if test="srcType != null">AND SRC_TYPE = #{srcType}</if>
@@ -44,7 +44,7 @@
          LIMIT #{limit}
     </select>
 
-    <select id="lockNextDue" resultType="com.insur.insurcoresystem.mapper.payout.PayoutMapper$Due">
+    <select id="lockNextDue" resultType="com.insur.insurcoresystem.payout.mapper.PayoutMapper$Due">
         SELECT PAYOUT_ID, STAT_CD, BANK_CD, ACCOUNT_ENC, PAY_AMT, HOLDER_NM, TRACE_NO, SEND_COUNT, INQUIRY_COUNT, SRC_TYPE
           FROM TB_PAY_OUT WHERE STAT_CD IN ('10', '70') AND NEXT_TRY_DT &lt;= #{now}
          ORDER BY NEXT_TRY_DT, PAYOUT_ID

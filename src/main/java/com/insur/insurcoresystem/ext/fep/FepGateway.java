@@ -3,7 +3,6 @@ package com.insur.insurcoresystem.ext.fep;
 import static com.insur.insurcoresystem.ext.FixedLengthCodec.CHARSET;
 
 import com.insur.insurcoresystem.ext.ExternalAgencyException;
-import com.insur.insurcoresystem.mapper.ext.FepMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;

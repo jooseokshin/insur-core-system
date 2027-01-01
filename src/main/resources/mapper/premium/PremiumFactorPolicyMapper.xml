@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 요율 계수 필수 정책 TB_PRM_FACTOR_POLICY -->
-<mapper namespace="com.insur.insurcoresystem.mapper.premium.PremiumFactorPolicyMapper">
+<mapper namespace="com.insur.insurcoresystem.premium.mapper.PremiumFactorPolicyMapper">
 
-    <resultMap id="policy" type="com.insur.insurcoresystem.domain.premium.PremiumFactorPolicy" autoMapping="true">
+    <resultMap id="policy" type="com.insur.insurcoresystem.premium.domain.PremiumFactorPolicy" autoMapping="true">
         <id property="policyId" column="POLICY_ID"/>
         <result property="required" column="REQUIRED_YN"/>
     </resultMap>

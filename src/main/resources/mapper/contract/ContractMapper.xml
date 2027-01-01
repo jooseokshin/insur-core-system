@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 계약 원장 TB_CTR_LGD -->
-<mapper namespace="com.insur.insurcoresystem.mapper.contract.ContractMapper">
+<mapper namespace="com.insur.insurcoresystem.contract.mapper.ContractMapper">
 
-    <resultMap id="contract" type="com.insur.insurcoresystem.domain.contract.Contract" autoMapping="true">
+    <resultMap id="contract" type="com.insur.insurcoresystem.contract.domain.Contract" autoMapping="true">
         <id property="contractNo" column="CONTRACT_NO"/>
         <result property="termDate" column="TERM_DT"/>
         <result property="refundPremium" column="REFUND_PREM"/>

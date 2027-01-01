@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import com.insur.insurcoresystem.service.contract.ContractService;
-import com.insur.insurcoresystem.service.contract.dto.ContractApplyResponse;
+import com.insur.insurcoresystem.contract.dto.ContractApplyResponse;
+import com.insur.insurcoresystem.contract.service.ContractService;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;

@@ -1,0 +1,133 @@
+-- 채널계(다이렉트 사이트) 스키마. 기간계·인증 서버와 같은 PostgreSQL 의 channel 스키마를 쓰고, Flyway 이력도 따로 둔다.
+-- 고객 계정은 직원 계정(auth 스키마)과 섞지 않는다. 계약 원장은 기간계에만 있고, 여기에는 "이 고객이 이 채널로 가입한 계약" 연결만 둔다.
+
+-- 모의 본인인증 ------------------------------------------------------------------------------------------
+CREATE TABLE TB_IDV (
+    IDV_ID       VARCHAR(36)   NOT NULL,
+    CUST_NM      VARCHAR(50)   NOT NULL,
+    BIRTH_DATE   DATE          NOT NULL,
+    PHONE_MASK   VARCHAR(20)   NOT NULL,
+    PHONE_HASH   VARCHAR(64)   NOT NULL,
+    CODE_HASH    VARCHAR(64)   NOT NULL,
+    EXPIRES_AT   TIMESTAMP     NOT NULL,
+    TRY_CNT      INTEGER       NOT NULL DEFAULT 0,
+    VERIFIED_DT  TIMESTAMP,
+    CI           VARCHAR(64),
+    USED_DT      TIMESTAMP,
+    REG_DT       TIMESTAMP     NOT NULL,
+    CONSTRAINT PK_IDV PRIMARY KEY (IDV_ID)
+);
+COMMENT ON TABLE TB_IDV IS '본인인증 요청 (모의: 휴대폰 문자 인증을 흉내 낸다. 실제로는 본인인증 기관이 결과와 연계정보(CI)를 준다)';
+COMMENT ON COLUMN TB_IDV.IDV_ID IS '본인인증 거래 ID (UUID)';
+COMMENT ON COLUMN TB_IDV.CUST_NM IS '이름';
+COMMENT ON COLUMN TB_IDV.BIRTH_DATE IS '생년월일';
+COMMENT ON COLUMN TB_IDV.PHONE_MASK IS '휴대폰 번호 (가운데 가림)';
+COMMENT ON COLUMN TB_IDV.PHONE_HASH IS '휴대폰 번호 해시 (HMAC-SHA256, 원문은 남기지 않는다)';
+COMMENT ON COLUMN TB_IDV.CODE_HASH IS '인증번호 해시 (SHA-256)';
+COMMENT ON COLUMN TB_IDV.EXPIRES_AT IS '인증번호 만료 일시 (요청 후 3분)';
+COMMENT ON COLUMN TB_IDV.TRY_CNT IS '인증번호 틀린 횟수 (5번이면 이 요청은 못 쓴다)';
+COMMENT ON COLUMN TB_IDV.VERIFIED_DT IS '인증 완료 일시';
+COMMENT ON COLUMN TB_IDV.CI IS '연계정보 (모의: 이름·생년월일·휴대폰의 HMAC. 같은 사람이면 같은 값 - 중복 가입 확인용)';
+COMMENT ON COLUMN TB_IDV.USED_DT IS '가입에 쓴 일시 (한 번만 쓴다)';
+COMMENT ON COLUMN TB_IDV.REG_DT IS '요청 일시';
+
+-- 고객 ---------------------------------------------------------------------------------------------
+CREATE SEQUENCE SQ_CUST_NO START WITH 1;
+COMMENT ON SEQUENCE SQ_CUST_NO IS '고객번호 일련번호 (C + 9자리)';
+
+CREATE TABLE TB_CUST (
+    CUST_NO        VARCHAR(10)   NOT NULL,
+    LOGIN_ID       VARCHAR(30)   NOT NULL,
+    PWD_HASH       VARCHAR(100)  NOT NULL,
+    CUST_NM        VARCHAR(50)   NOT NULL,
+    BIRTH_DATE     DATE          NOT NULL,
+    PHONE_MASK     VARCHAR(20)   NOT NULL,
+    CI             VARCHAR(64)   NOT NULL,
+    STAT_CD        VARCHAR(2)    NOT NULL,
+    FAIL_CNT       INTEGER       NOT NULL DEFAULT 0,
+    LOCK_UNTIL     TIMESTAMP,
+    LAST_LOGIN_DT  TIMESTAMP,
+    REG_DT         TIMESTAMP     NOT NULL,
+    UPD_DT         TIMESTAMP     NOT NULL,
+    CONSTRAINT PK_CUST PRIMARY KEY (CUST_NO),
+    CONSTRAINT UK_CUST_LOGIN_ID UNIQUE (LOGIN_ID),
+    CONSTRAINT UK_CUST_CI UNIQUE (CI),
+    CONSTRAINT CK_CUST_STAT CHECK (STAT_CD IN ('10', '90'))
+);
+COMMENT ON TABLE TB_CUST IS '다이렉트 고객 계정. 본인인증을 마친 사람만 가입하고, 같은 연계정보(CI)로는 한 번만 가입한다';
+COMMENT ON COLUMN TB_CUST.CUST_NO IS '고객번호 (C + 9자리). 기간계 계약의 계약자·피보험자 ID 로 쓴다';
+COMMENT ON COLUMN TB_CUST.LOGIN_ID IS '로그인 아이디 (영문 소문자·숫자 4~30자)';
+COMMENT ON COLUMN TB_CUST.PWD_HASH IS '비밀번호 해시 (BCrypt)';
+COMMENT ON COLUMN TB_CUST.CUST_NM IS '이름 (본인인증 결과)';
+COMMENT ON COLUMN TB_CUST.BIRTH_DATE IS '생년월일 (본인인증 결과. 운전자·여행자·실손 나이 요율에 쓴다)';
+COMMENT ON COLUMN TB_CUST.PHONE_MASK IS '휴대폰 번호 (가운데 가림)';
+COMMENT ON COLUMN TB_CUST.CI IS '연계정보 (본인인증 결과, 중복 가입 확인)';
+COMMENT ON COLUMN TB_CUST.STAT_CD IS '상태 (10:정상, 90:탈퇴)';
+COMMENT ON COLUMN TB_CUST.FAIL_CNT IS '연속 로그인 실패 횟수';
+COMMENT ON COLUMN TB_CUST.LOCK_UNTIL IS '로그인 잠금 해제 일시 (연속 5번 실패하면 10분 잠금)';
+COMMENT ON COLUMN TB_CUST.LAST_LOGIN_DT IS '마지막 로그인 일시';
+COMMENT ON COLUMN TB_CUST.REG_DT IS '가입 일시';
+COMMENT ON COLUMN TB_CUST.UPD_DT IS '변경 일시';
+
+-- 고객이 채널로 가입한 계약 ---------------------------------------------------------------------------------
+CREATE TABLE TB_CUST_CONTRACT (
+    CONTRACT_NO   VARCHAR(30)   NOT NULL,
+    CUST_NO       VARCHAR(10)   NOT NULL,
+    APPL_NO       VARCHAR(30)   NOT NULL,
+    PRD_CD        VARCHAR(20)   NOT NULL,
+    GLOBAL_TX_ID  VARCHAR(64)   NOT NULL,
+    EXPLAINED_DT  TIMESTAMP     NOT NULL,
+    REG_DT        TIMESTAMP     NOT NULL,
+    CONSTRAINT PK_CUST_CONTRACT PRIMARY KEY (CONTRACT_NO),
+    CONSTRAINT UK_CUST_CONTRACT_TX UNIQUE (GLOBAL_TX_ID),
+    CONSTRAINT FK_CUST_CONTRACT_CUST FOREIGN KEY (CUST_NO) REFERENCES TB_CUST (CUST_NO)
+);
+CREATE INDEX IX_CUST_CONTRACT_CUST ON TB_CUST_CONTRACT (CUST_NO);
+COMMENT ON TABLE TB_CUST_CONTRACT IS '고객이 이 채널로 청약한 계약. 기간계는 채널 단위로만 범위를 나누므로, 고객별 조회 범위는 이 표로 지킨다';
+COMMENT ON COLUMN TB_CUST_CONTRACT.CONTRACT_NO IS '증권번호 (기간계 TB_CTR_LGD)';
+COMMENT ON COLUMN TB_CUST_CONTRACT.CUST_NO IS '고객번호 (TB_CUST)';
+COMMENT ON COLUMN TB_CUST_CONTRACT.APPL_NO IS '청약번호';
+COMMENT ON COLUMN TB_CUST_CONTRACT.PRD_CD IS '상품코드';
+COMMENT ON COLUMN TB_CUST_CONTRACT.GLOBAL_TX_ID IS '기간계 청약 거래 UUID (CH- + 화면이 만든 멱등 키). 다시 보내도 한 번만 청약된다';
+COMMENT ON COLUMN TB_CUST_CONTRACT.EXPLAINED_DT IS '고객이 중요사항 설명을 확인했다고 표시한 일시 (확인하지 않으면 청약하지 않는다)';
+COMMENT ON COLUMN TB_CUST_CONTRACT.REG_DT IS '청약 일시';
+
+-- MCP 운영 ----------------------------------------------------------------------------------------------
+CREATE TABLE TB_CHN_SWITCH (
+    SWITCH_CD   VARCHAR(20)   NOT NULL,
+    ENABLED_YN  BOOLEAN       NOT NULL,
+    REASON      VARCHAR(200),
+    UPD_DT      TIMESTAMP     NOT NULL,
+    UPD_BY      VARCHAR(50)   NOT NULL,
+    CONSTRAINT PK_CHN_SWITCH PRIMARY KEY (SWITCH_CD)
+);
+COMMENT ON TABLE TB_CHN_SWITCH IS '채널계 기능 스위치. MCP 를 끄면 모든 MCP 호출을 바로 막는다 (긴급 정지, 서버 재기동 없이)';
+COMMENT ON COLUMN TB_CHN_SWITCH.SWITCH_CD IS '스위치 코드 (MCP: 외부 AI 연동 전체)';
+COMMENT ON COLUMN TB_CHN_SWITCH.ENABLED_YN IS '켜짐 여부';
+COMMENT ON COLUMN TB_CHN_SWITCH.REASON IS '바꾼 사유';
+COMMENT ON COLUMN TB_CHN_SWITCH.UPD_DT IS '바꾼 일시';
+COMMENT ON COLUMN TB_CHN_SWITCH.UPD_BY IS '바꾼 사람';
+INSERT INTO TB_CHN_SWITCH (SWITCH_CD, ENABLED_YN, REASON, UPD_DT, UPD_BY) VALUES ('MCP', TRUE, '최초 설정', NOW(), 'SYSTEM');
+
+CREATE TABLE TB_MCP_CALL_LOG (
+    LOG_ID        BIGINT GENERATED BY DEFAULT AS IDENTITY,
+    TOOL_NM       VARCHAR(50)   NOT NULL,
+    ARGS_SUMMARY  VARCHAR(500),
+    RESULT_CD     VARCHAR(10)   NOT NULL,
+    ERROR_CD      VARCHAR(20),
+    ELAPSED_MS    INTEGER       NOT NULL,
+    CLIENT_ADDR   VARCHAR(50),
+    CALL_DT       TIMESTAMP     NOT NULL,
+    CONSTRAINT PK_MCP_CALL_LOG PRIMARY KEY (LOG_ID),
+    CONSTRAINT CK_MCP_CALL_LOG_RESULT CHECK (RESULT_CD IN ('OK', 'ERROR', 'BLOCKED'))
+);
+CREATE INDEX IX_MCP_CALL_LOG_DT ON TB_MCP_CALL_LOG (CALL_DT);
+COMMENT ON TABLE TB_MCP_CALL_LOG IS 'MCP 도구 호출 감사 기록 (어떤 도구를, 무엇으로, 언제 불렀는지). 도구가 개인정보를 받지 않으므로 인자 요약에도 개인정보가 없다';
+COMMENT ON COLUMN TB_MCP_CALL_LOG.LOG_ID IS '기록 일련번호';
+COMMENT ON COLUMN TB_MCP_CALL_LOG.TOOL_NM IS '도구 이름 (list_products, get_product, quote_premium, get_application_link)';
+COMMENT ON COLUMN TB_MCP_CALL_LOG.ARGS_SUMMARY IS '인자 요약 (상품코드, 보험기간, 요율 입력값. 500자까지)';
+COMMENT ON COLUMN TB_MCP_CALL_LOG.RESULT_CD IS '결과 (OK:정상, ERROR:업무 오류, BLOCKED:긴급 정지로 거절)';
+COMMENT ON COLUMN TB_MCP_CALL_LOG.ERROR_CD IS '오류 코드 (기간계·채널계 코드)';
+COMMENT ON COLUMN TB_MCP_CALL_LOG.ELAPSED_MS IS '처리 시간 (밀리초)';
+COMMENT ON COLUMN TB_MCP_CALL_LOG.CLIENT_ADDR IS '호출한 주소 (IPv4 마지막 자리를 가림)';
+COMMENT ON COLUMN TB_MCP_CALL_LOG.CALL_DT IS '호출 일시';

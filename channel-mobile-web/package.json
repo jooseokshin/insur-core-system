@@ -1,0 +1,21 @@
+{
+  "name": "insur-channel-mobile-web",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "다이렉트 보험 모바일 앱 화면 (모바일 웹으로 흉내 낸 앱, 모바일 앱 서버를 부른다)",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-router-dom": "7.18.4"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "6.1.2",
+    "vite": "8.3.4"
+  }
+}

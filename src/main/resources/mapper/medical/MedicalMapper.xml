@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 실손의료보험: TB_CTR_MED_CHECK, TB_CLM_MED_ITEM, TB_CLM_MED_SHARE, TB_PRD_MED_RULE -->
-<mapper namespace="com.insur.insurcoresystem.mapper.medical.MedicalMapper">
+<mapper namespace="com.insur.insurcoresystem.medical.mapper.MedicalMapper">
 
     <insert id="insertCheck">
         INSERT INTO TB_CTR_MED_CHECK (CONTRACT_NO, CONSENT_DT, CHECK_STAT_CD) VALUES (#{contractNo}, #{consentDt}, '80')
@@ -11,7 +11,7 @@
         SELECT CONSENT_DT FROM TB_CTR_MED_CHECK WHERE CONTRACT_NO = #{contractNo}
     </select>
 
-    <select id="findCheck" resultType="com.insur.insurcoresystem.service.medical.dto.MedicalCheckResponse">
+    <select id="findCheck" resultType="com.insur.insurcoresystem.medical.dto.MedicalCheckResponse">
         SELECT CONTRACT_NO, CONSENT_DT, CHECK_STAT_CD, OTHER_COUNT, CHECKED_DT, CHECK_EMP_ID, LAST_ERROR
           FROM TB_CTR_MED_CHECK WHERE CONTRACT_NO = #{contractNo}
     </select>
@@ -41,7 +41,7 @@
         VALUES (#{clmNo}, #{seq}, #{treatDt}, #{careType}, #{facilityType}, #{facilityNm}, #{coveredAmt}, #{nonCoveredAmt}, #{sourceCd})
     </insert>
 
-    <select id="findClaimedItems" resultType="com.insur.insurcoresystem.mapper.medical.MedicalMapper$ClaimedItem">
+    <select id="findClaimedItems" resultType="com.insur.insurcoresystem.medical.mapper.MedicalMapper$ClaimedItem">
         SELECT SEQ, CARE_TYPE, FACILITY_TYPE, COVERED_AMT, NON_COVERED_AMT FROM TB_CLM_MED_ITEM WHERE CLM_NO = #{clmNo} ORDER BY SEQ
     </select>
 
@@ -52,7 +52,7 @@
          WHERE CLM_NO = #{clmNo} AND SEQ = #{seq}
     </update>
 
-    <select id="findItems" resultType="com.insur.insurcoresystem.service.claim.dto.ClaimResponses$MedicalItem">
+    <select id="findItems" resultType="com.insur.insurcoresystem.claim.dto.ClaimResponses$MedicalItem">
         SELECT SEQ, TREAT_DT, CARE_TYPE, FACILITY_TYPE, FACILITY_NM, COVERED_AMT, NON_COVERED_AMT, COVERED_ASSESSED, NON_COVERED_ASSESSED,
                COVERED_DEDUCT, COVERED_PAY, NON_COVERED_DEDUCT, NON_COVERED_PAY, SOURCE_CD
           FROM TB_CLM_MED_ITEM WHERE CLM_NO = #{clmNo} ORDER BY SEQ
@@ -67,13 +67,13 @@
         VALUES (#{clmNo}, #{cvrgCd}, #{insurerCd}, #{policyNo}, #{liabilityAmt}, #{shareAmt})
     </insert>
 
-    <select id="findShares" resultType="com.insur.insurcoresystem.service.claim.dto.ClaimResponses$MedicalShare">
+    <select id="findShares" resultType="com.insur.insurcoresystem.claim.dto.ClaimResponses$MedicalShare">
         SELECT CVRG_CD, INSURER_CD, POLICY_NO, (INSURER_CD = #{ownInsurerCd}) AS OWN, LIABILITY_AMT, SHARE_AMT
           FROM TB_CLM_MED_SHARE WHERE CLM_NO = #{clmNo}
          ORDER BY CVRG_CD, CASE WHEN INSURER_CD = #{ownInsurerCd} THEN 0 ELSE 1 END, INSURER_CD, POLICY_NO
     </select>
 
-    <select id="findRules" resultType="com.insur.insurcoresystem.service.medical.MedicalClaimCalculator$Rule">
+    <select id="findRules" resultType="com.insur.insurcoresystem.medical.service.MedicalClaimCalculator$Rule">
         SELECT CVRG_CD, CARE_TYPE, FACILITY_GRADE, COPAY_RATE, MIN_DEDUCT_AMT AS MIN_DEDUCT, PER_VISIT_LIMIT
           FROM TB_PRD_MED_RULE WHERE PRD_CD = #{prdCd}
     </select>

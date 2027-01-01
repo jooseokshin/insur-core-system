@@ -1,0 +1,9 @@
+// 청약·내 계약: 로그인한 고객의 웹 청약과, 그 고객이 채널로 가입한 계약만 보여 주는 조회. 가상계좌 안내 포함.
+dependencies {
+    api project(':channel:channel-common')
+    implementation project(':channel:channel-core-client')
+    implementation project(':channel:channel-customer')
+    implementation project(':channel:channel-product')
+    implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:4.1.0'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+}

@@ -1,7 +1,7 @@
 # CI: 코드가 올라오면 빌드와 테스트를 돌려 깨진 코드가 main 에 들어가지 않게 한다.
-# - backend: 코어 + 인증 서버 테스트 (실제 PostgreSQL 서비스 컨테이너, 로컬 docker-compose 와 같은 버전·시간대)
-# - frontend: React 화면 빌드
-# - docker: 세 서비스 이미지 빌드 확인 (레지스트리에 올리지 않는다)
+# - backend: 코어 + 인증 서버 + 채널계 테스트 (실제 PostgreSQL 서비스 컨테이너, 로컬 docker-compose 와 같은 버전·시간대)
+# - frontend·channel-web·channel-mobile-web: React 화면 빌드 (현업 화면, 고객 화면, 모바일 앱 화면)
+# - docker: 일곱 서비스 이미지 빌드 확인 (레지스트리에 올리지 않는다)
 name: CI
 
 on:
@@ -43,14 +43,18 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      # 캐시는 오픈소스(MIT) basic 방식을 쓴다. 기본값 enhanced 는 Gradle 의 독점 라이브러리(gradle-actions-caching)이고,
+      # 비공개 저장소에서는 무료 미리보기라 나중에 유료가 될 수 있다 (gradle/actions DISTRIBUTION.md)
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       # 로컬 docker-compose 와 같이 DB 시간대를 Asia/Seoul 로 맞춘다 (JVM 기본 시간대·애플리케이션 시간대와 일치)
       - name: DB 시간대 설정
@@ -59,17 +63,20 @@ jobs:
           PGPASSWORD: postgrespassword
 
       # JWT_SECRET 과 테스트 시간대는 각 프로젝트 build.gradle 의 test 태스크가 넣는다
-      - name: 코어·인증 서버 테스트
+      - name: 코어·인증 서버·채널계 테스트
         run: ./gradlew test --no-daemon
 
       - name: 테스트 리포트 보관 (실패 시)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |
             build/reports/tests/test
             auth-server/build/reports/tests/test
+            channel/channel-app/build/reports/tests/test
+            channel/channel-mobile-app/build/reports/tests/test
+            channel/channel-mcp/build/reports/tests/test
           retention-days: 7
 
   frontend:
@@ -80,9 +87,9 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -91,13 +98,51 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
 
+  channel-web:
+    name: 고객 화면 빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: channel-web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: channel-web/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
+  channel-mobile-web:
+    name: 모바일 앱 화면 빌드
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: channel-mobile-web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: channel-mobile-web/package-lock.json
+
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+
   docker:
     name: 이미지 빌드
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    needs: [backend, frontend]
+    needs: [backend, frontend, channel-web, channel-mobile-web]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 코어 이미지
         run: docker build -t insur-core:ci -f Dockerfile .
@@ -107,3 +152,15 @@ jobs:
 
       - name: 화면 이미지
         run: docker build -t insur-web:ci frontend
+
+      - name: 채널계 이미지
+        run: docker build -t insur-channel:ci -f channel/Dockerfile .
+
+      - name: 고객 화면 이미지
+        run: docker build -t insur-channel-web:ci channel-web
+
+      - name: 모바일 앱 서버 이미지
+        run: docker build -t insur-channel-mobile:ci -f channel/mobile.Dockerfile .
+
+      - name: 모바일 앱 화면 이미지
+        run: docker build -t insur-channel-mobile-web:ci channel-mobile-web

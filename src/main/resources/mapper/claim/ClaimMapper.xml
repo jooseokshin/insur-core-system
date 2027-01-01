@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 사고 접수 TB_CLM, 담보별 금액 TB_CLM_CVRG -->
-<mapper namespace="com.insur.insurcoresystem.mapper.claim.ClaimMapper">
+<mapper namespace="com.insur.insurcoresystem.claim.mapper.ClaimMapper">
 
-    <resultMap id="claim" type="com.insur.insurcoresystem.domain.claim.Claim" autoMapping="true">
+    <resultMap id="claim" type="com.insur.insurcoresystem.claim.domain.Claim" autoMapping="true">
         <id property="clmNo" column="CLM_NO"/>
         <collection property="items" column="CLM_NO" select="findItems"
-                    ofType="com.insur.insurcoresystem.domain.claim.ClaimCoverage"/>
+                    ofType="com.insur.insurcoresystem.claim.domain.ClaimCoverage"/>
     </resultMap>
 
     <sql id="columns">
@@ -14,7 +14,7 @@
         ADJ_EMP_ID, ADJ_DT, DECIDE_EMP_ID, DECIDE_DT, DECIDE_MEMO, GLOBAL_TX_ID, REQ_HASH
     </sql>
 
-    <select id="findItems" resultType="com.insur.insurcoresystem.domain.claim.ClaimCoverage">
+    <select id="findItems" resultType="com.insur.insurcoresystem.claim.domain.ClaimCoverage">
         SELECT CVRG_CD, CLAIM_AMT, ASSESSED_AMT, DEDUCTIBLE_AMT, PAY_AMT FROM TB_CLM_CVRG WHERE CLM_NO = #{clmNo} ORDER BY CVRG_CD
     </select>
 
@@ -54,7 +54,7 @@
         </where>
     </sql>
 
-    <select id="search" resultType="com.insur.insurcoresystem.service.claim.dto.ClaimResponses$Summary">
+    <select id="search" resultType="com.insur.insurcoresystem.claim.dto.ClaimResponses$Summary">
         SELECT C.CLM_NO, C.CONTRACT_NO, L.INSR_CLS_CD, C.CLM_STAT_CD, C.ACDT_DT, C.CLAIMANT_ID, C.TOTAL_CLAIM_AMT, C.TOTAL_PAY_AMT,
                COALESCE(C.TOTAL_PAY_AMT &gt; #{c.threshold}, FALSE) AS HIGH_VALUE, C.RPT_DT, C.RPT_EMP_ID
         <include refid="searchFrom"/>

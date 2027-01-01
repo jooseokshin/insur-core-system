@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 보험료 가상계좌: 풀 TB_VACCT, 입금 통지 TB_VACCT_DEPOSIT -->
-<mapper namespace="com.insur.insurcoresystem.mapper.vacct.VirtualAccountMapper">
+<mapper namespace="com.insur.insurcoresystem.vacct.mapper.VirtualAccountMapper">
 
     <sql id="vacctColumns">BANK_CD, VACCT_NO, STAT_CD, CONTRACT_NO, ASSIGN_DT, ASSIGN_EMP_ID, RELEASE_DT, RELEASE_RSN</sql>
 
-    <select id="findActiveByContract" resultType="com.insur.insurcoresystem.mapper.vacct.VirtualAccountMapper$Vacct">
+    <select id="findActiveByContract" resultType="com.insur.insurcoresystem.vacct.mapper.VirtualAccountMapper$Vacct">
         SELECT <include refid="vacctColumns"/> FROM TB_VACCT WHERE CONTRACT_NO = #{contractNo} AND STAT_CD = '10'
     </select>
 
-    <select id="findLatestByContract" resultType="com.insur.insurcoresystem.mapper.vacct.VirtualAccountMapper$Vacct">
+    <select id="findLatestByContract" resultType="com.insur.insurcoresystem.vacct.mapper.VirtualAccountMapper$Vacct">
         SELECT <include refid="vacctColumns"/> FROM TB_VACCT WHERE CONTRACT_NO = #{contractNo}
          ORDER BY ASSIGN_DT DESC
          LIMIT 1
@@ -21,7 +21,7 @@
         AND (STAT_CD = '00' OR (STAT_CD = '90' AND RELEASE_DT &lt; #{reuseBefore}))
     </sql>
 
-    <select id="lockAssignable" resultType="com.insur.insurcoresystem.mapper.vacct.VirtualAccountMapper$Vacct">
+    <select id="lockAssignable" resultType="com.insur.insurcoresystem.vacct.mapper.VirtualAccountMapper$Vacct">
         SELECT <include refid="vacctColumns"/> FROM TB_VACCT
          WHERE <include refid="assignable"/>
          ORDER BY STAT_CD, VACCT_NO
@@ -40,11 +40,11 @@
          WHERE BANK_CD = #{bankCd} AND VACCT_NO = #{vacctNo}
     </update>
 
-    <select id="find" resultType="com.insur.insurcoresystem.mapper.vacct.VirtualAccountMapper$Vacct">
+    <select id="find" resultType="com.insur.insurcoresystem.vacct.mapper.VirtualAccountMapper$Vacct">
         SELECT <include refid="vacctColumns"/> FROM TB_VACCT WHERE BANK_CD = #{bankCd} AND VACCT_NO = #{vacctNo}
     </select>
 
-    <select id="lock" resultType="com.insur.insurcoresystem.mapper.vacct.VirtualAccountMapper$Vacct">
+    <select id="lock" resultType="com.insur.insurcoresystem.vacct.mapper.VirtualAccountMapper$Vacct">
         SELECT <include refid="vacctColumns"/> FROM TB_VACCT WHERE BANK_CD = #{bankCd} AND VACCT_NO = #{vacctNo} FOR UPDATE
     </select>
 
@@ -57,7 +57,7 @@
         DEPOSIT_ID, BANK_CD, BANK_TX_NO, VACCT_NO, CONTRACT_NO, DEPOSITOR_NM, AMOUNT, DEPOSIT_DT, RECV_DT, RESULT_CD, RESULT_MSG, PAYMENT_ID
     </sql>
 
-    <select id="findDepositByTx" resultType="com.insur.insurcoresystem.service.vacct.dto.VirtualAccountResponses$Deposit">
+    <select id="findDepositByTx" resultType="com.insur.insurcoresystem.vacct.dto.VirtualAccountResponses$Deposit">
         SELECT <include refid="depositColumns"/> FROM TB_VACCT_DEPOSIT WHERE BANK_CD = #{bankCd} AND BANK_TX_NO = #{bankTxNo}
     </select>
 
@@ -69,13 +69,13 @@
         ON CONFLICT (BANK_CD, BANK_TX_NO) DO NOTHING
     </insert>
 
-    <select id="findDepositsByContract" resultType="com.insur.insurcoresystem.service.vacct.dto.VirtualAccountResponses$Deposit">
+    <select id="findDepositsByContract" resultType="com.insur.insurcoresystem.vacct.dto.VirtualAccountResponses$Deposit">
         SELECT <include refid="depositColumns"/> FROM TB_VACCT_DEPOSIT WHERE CONTRACT_NO = #{contractNo}
          ORDER BY DEPOSIT_ID DESC
          LIMIT 20
     </select>
 
-    <select id="findDeposits" resultType="com.insur.insurcoresystem.service.vacct.dto.VirtualAccountResponses$Deposit">
+    <select id="findDeposits" resultType="com.insur.insurcoresystem.vacct.dto.VirtualAccountResponses$Deposit">
         SELECT <include refid="depositColumns"/> FROM TB_VACCT_DEPOSIT
          WHERE RECV_DT &gt;= #{from} AND RECV_DT &lt; #{to}
         <choose>

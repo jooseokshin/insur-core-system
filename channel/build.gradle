@@ -1,0 +1,48 @@
+// 채널계 모듈 공통 설정. 실행 모듈(channel-app)만 스프링 부트 실행 jar 를 만들고 나머지는 라이브러리 jar 다.
+// 플러그인 버전은 루트 build.gradle 의 선언을 따른다.
+import org.springframework.boot.gradle.plugin.SpringBootPlugin
+
+subprojects {
+    apply plugin: 'java-library'
+    apply plugin: 'io.spring.dependency-management'
+
+    group = 'com.insur.channel'
+    version = '0.0.1-SNAPSHOT'
+
+    java {
+        toolchain {
+            languageVersion = JavaLanguageVersion.of(17)
+        }
+    }
+
+    repositories {
+        mavenCentral()
+    }
+
+    dependencyManagement {
+        imports {
+            mavenBom SpringBootPlugin.BOM_COORDINATES
+            // Spring AI 2.0.x 는 Spring Boot 4.0/4.1 용이다 (2.1 은 Boot 4.2 기준이라 쓰지 않는다)
+            mavenBom 'org.springframework.ai:spring-ai-bom:2.0.3'
+        }
+    }
+
+    dependencies {
+        compileOnly 'org.projectlombok:lombok'
+        annotationProcessor 'org.projectlombok:lombok'
+        testCompileOnly 'org.projectlombok:lombok'
+        testAnnotationProcessor 'org.projectlombok:lombok'
+        testImplementation 'org.springframework.boot:spring-boot-starter-test'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+    }
+
+    tasks.withType(JavaCompile).configureEach {
+        options.encoding = 'UTF-8'
+        options.compilerArgs << '-parameters'
+    }
+
+    tasks.named('test') {
+        useJUnitPlatform()
+        systemProperty 'user.timezone', 'Asia/Seoul'
+    }
+}

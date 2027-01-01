@@ -1,7 +1,7 @@
 package com.insur.insurcoresystem.ext.outbox;
 
 import com.insur.insurcoresystem.ext.fep.FepAdminService;
-import com.insur.insurcoresystem.service.payout.PayoutSender;
+import com.insur.insurcoresystem.payout.service.PayoutSender;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Configuration;

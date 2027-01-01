@@ -4,10 +4,10 @@ import static com.insur.insurcoresystem.ext.FixedLengthCodec.CHARSET;
 
 import com.insur.insurcoresystem.ext.ExternalAgencyException;
 import com.insur.insurcoresystem.ext.FixedLengthCodec;
+import com.insur.insurcoresystem.ext.SimulatorMapper;
 import com.insur.insurcoresystem.ext.fep.FepHeader;
 import com.insur.insurcoresystem.ext.fep.FepInbound;
 import com.insur.insurcoresystem.ext.fep.FepTransport;
-import com.insur.insurcoresystem.mapper.sim.SimulatorMapper;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;

@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 담보별 기본 요율 TB_PRM_RATE -->
-<mapper namespace="com.insur.insurcoresystem.mapper.premium.PremiumRateMapper">
+<mapper namespace="com.insur.insurcoresystem.premium.mapper.PremiumRateMapper">
 
     <sql id="columns">RATE_ID, INSR_CLS_CD, CVRG_CD, CVRG_NM, ANNUAL_RATE, EFF_FROM, EFF_TO</sql>
 
-    <select id="findEffective" resultType="com.insur.insurcoresystem.domain.premium.PremiumRate">
+    <select id="findEffective" resultType="com.insur.insurcoresystem.premium.domain.PremiumRate">
         SELECT <include refid="columns"/> FROM TB_PRM_RATE
          WHERE INSR_CLS_CD = #{insrClsCd}
         <choose>
@@ -17,11 +17,11 @@
          ORDER BY EFF_FROM DESC
     </select>
 
-    <select id="findByInsrClsCdAndCvrgCdOrderByEffFromAsc" resultType="com.insur.insurcoresystem.domain.premium.PremiumRate">
+    <select id="findByInsrClsCdAndCvrgCdOrderByEffFromAsc" resultType="com.insur.insurcoresystem.premium.domain.PremiumRate">
         SELECT <include refid="columns"/> FROM TB_PRM_RATE WHERE INSR_CLS_CD = #{insrClsCd} AND CVRG_CD = #{cvrgCd} ORDER BY EFF_FROM
     </select>
 
-    <select id="findAll" resultType="com.insur.insurcoresystem.domain.premium.PremiumRate">
+    <select id="findAll" resultType="com.insur.insurcoresystem.premium.domain.PremiumRate">
         SELECT <include refid="columns"/> FROM TB_PRM_RATE ORDER BY INSR_CLS_CD, CVRG_CD, EFF_FROM
     </select>
 

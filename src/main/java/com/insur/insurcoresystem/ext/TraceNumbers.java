@@ -1,6 +1,6 @@
 package com.insur.insurcoresystem.ext;
 
-import com.insur.insurcoresystem.mapper.ext.FepMapper;
+import com.insur.insurcoresystem.ext.fep.FepMapper;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
