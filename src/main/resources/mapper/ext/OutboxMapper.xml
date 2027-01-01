@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 대외기관 전송 대기열 TB_EXT_OUTBOX -->
-<mapper namespace="com.insur.insurcoresystem.mapper.ext.OutboxMapper">
+<mapper namespace="com.insur.insurcoresystem.ext.outbox.OutboxMapper">
 
     <sql id="entryColumns">OUTBOX_ID, AGENCY_CD, TX_TYPE, BIZ_KEY, STAT_CD, ATTEMPTS, NEXT_TRY_DT, LAST_ERROR, CREATED_DT, SENT_DT</sql>
 
@@ -33,7 +33,7 @@
         UPDATE TB_EXT_OUTBOX SET STAT_CD = '10', ATTEMPTS = 0, NEXT_TRY_DT = #{now} WHERE OUTBOX_ID = #{outboxId}
     </update>
 
-    <select id="lockNextDue" resultType="com.insur.insurcoresystem.mapper.ext.OutboxMapper$Due">
+    <select id="lockNextDue" resultType="com.insur.insurcoresystem.ext.outbox.OutboxMapper$Due">
         SELECT OUTBOX_ID, AGENCY_CD, TX_TYPE, BIZ_KEY, PAYLOAD, ATTEMPTS FROM TB_EXT_OUTBOX
          WHERE STAT_CD = '10' AND NEXT_TRY_DT &lt;= #{now}
          ORDER BY NEXT_TRY_DT, OUTBOX_ID

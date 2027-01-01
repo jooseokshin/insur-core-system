@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 계약 담보 TB_CTR_CVRG -->
-<mapper namespace="com.insur.insurcoresystem.mapper.contract.CoverageMapper">
+<mapper namespace="com.insur.insurcoresystem.contract.mapper.CoverageMapper">
 
-    <select id="findByContractNo" resultType="com.insur.insurcoresystem.domain.contract.Coverage">
+    <select id="findByContractNo" resultType="com.insur.insurcoresystem.contract.domain.Coverage">
         SELECT ID, CONTRACT_NO, CVRG_CD, ISRD_AMT, PREM FROM TB_CTR_CVRG WHERE CONTRACT_NO = #{contractNo} ORDER BY ID
     </select>
 

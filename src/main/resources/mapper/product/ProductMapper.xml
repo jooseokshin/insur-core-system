@@ -1,15 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 상품 TB_PRD, 상품 담보 구성 TB_PRD_CVRG -->
-<mapper namespace="com.insur.insurcoresystem.mapper.product.ProductMapper">
+<mapper namespace="com.insur.insurcoresystem.product.mapper.ProductMapper">
 
-    <resultMap id="product" type="com.insur.insurcoresystem.domain.product.Product" autoMapping="true">
+    <resultMap id="product" type="com.insur.insurcoresystem.product.domain.Product" autoMapping="true">
         <id property="prdCd" column="PRD_CD"/>
         <collection property="coverages" column="PRD_CD" select="findCoverages"
-                    ofType="com.insur.insurcoresystem.domain.product.ProductCoverage"/>
+                    ofType="com.insur.insurcoresystem.product.domain.ProductCoverage"/>
     </resultMap>
 
-    <resultMap id="coverage" type="com.insur.insurcoresystem.domain.product.ProductCoverage" autoMapping="true">
+    <resultMap id="coverage" type="com.insur.insurcoresystem.product.domain.ProductCoverage" autoMapping="true">
         <result property="required" column="REQUIRED_YN"/>
     </resultMap>
 

@@ -2,12 +2,17 @@ package com.insur.insurcoresystem;
 
 import com.insur.insurcoresystem.common.config.BusinessClockConfig;
 import java.util.TimeZone;
+import org.apache.ibatis.annotations.Mapper;
 import org.mybatis.spring.annotation.MapperScan;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
+/*
+ * 패키지는 업무 도메인별(contract, claim, premium ...)로 나뉘고, 각 도메인의 매퍼 인터페이스는 그 도메인 안에 있다.
+ * 그래서 루트 패키지 전체를 훑되 @Mapper 가 붙은 인터페이스만 매퍼로 등록한다(FepTransport 같은 다른 인터페이스는 제외).
+ */
 @SpringBootApplication
-@MapperScan("com.insur.insurcoresystem.mapper")
+@MapperScan(basePackages = "com.insur.insurcoresystem", annotationClass = Mapper.class)
 public class InsurCoreSystemApplication {
 
     /**

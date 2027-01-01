@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 채번 TB_CMN_SEQ -->
-<mapper namespace="com.insur.insurcoresystem.mapper.common.SequenceMapper">
+<mapper namespace="com.insur.insurcoresystem.common.sequence.SequenceMapper">
 
     <!-- 값을 바꾸는 문장이지만 결과를 돌려받아야 하므로 select 로 둔다 (캐시하지 않는다) -->
     <select id="next" resultType="long" flushCache="true" useCache="false">

@@ -1,6 +1,6 @@
 package com.insur.insurcoresystem.ext.cms;
 
-import com.insur.insurcoresystem.mapper.sim.SimulatorMapper;
+import com.insur.insurcoresystem.ext.SimulatorMapper;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;

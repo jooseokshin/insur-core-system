@@ -812,103 +812,48 @@
   <section>
     <div class="section-head">
       <h2>패키지 구성</h2>
-      <p class="lede">src/main/java 아래 com.insur.insurcoresystem 기준입니다.</p>
+      <p class="lede">src/main/java 아래 com.insur.insurcoresystem 기준입니다. 업무 도메인별로 패키지를 나누고, 각 도메인 안을 controller · service · dto · domain · mapper 로 나눕니다. 한 기능에 딸린 코드가 한 폴더에 모이도록 하기 위해서입니다. 매퍼 인터페이스는 @Mapper 로 표시해 애플리케이션 클래스의 @MapperScan 이 루트 패키지 전체에서 찾습니다.</p>
     </div>
-<pre class="tree"><span class="p">controller</span>                     <span class="c">표현 계층 · 전문 수신/응답</span>
-├── ContractController          <span class="c">POST /api/contract/apply · /inquiry · /list · /status-change · /status-history · /endorse · /endorse-history · /renew · /renew-quote · /payment · /payment-history</span>
-├── PremiumController           <span class="c">POST /api/premium/quote</span>
-└── PremiumAdminController      <span class="c">POST /api/admin/premium/rate-list · rate-revise · factor-list · factor-revise · policy-list · policy-revise · audit-list</span>
+<pre class="tree"><span class="p">contract</span>                       <span class="c">계약 · 청약/조회/상태 변경/배서/납입/갱신/마일리지</span>
+├── controller                  <span class="c">ContractController  POST /api/contract/**</span>
+├── service                     <span class="c">ContractService · ContractInquiryService · ContractStatusService · ContractRenewalService · ContractPaymentService · ContractEndorsementService · ContractMileageService · ContractAccessPolicy · RequestFingerprint</span>
+├── dto                         <span class="c">요청/응답 (ContractApplyRequest …)</span>
+├── domain                      <span class="c">Contract · Coverage · ContractStatus · ContractStatusHistory · ContractEndorsement · ContractPayment · ContractMileage</span>
+└── mapper                      <span class="c">ContractMapper · CoverageMapper … (SQL 은 resources/mapper/contract/*.xml)</span>
 
-<span class="p">service</span>                        <span class="c">업무 계층 · 트랜잭션과 업무 규칙</span>
-├── contract
-│   ├── ContractService         <span class="c">청약(검증 → 멱등 → 요율 대조 → 채번 → 저장)</span>
-│   ├── ContractInquiryService  <span class="c">계약 조회 · 목록 · 상태 이력 조회 (읽기 전용, 접수자 제한)</span>
-│   ├── ContractStatusService   <span class="c">상태 변경(멱등, 해지 환급) </span>
-│   ├── ContractHistoryRecorder <span class="c">상태 변경 이력 기록 (청약·상태 변경 공용)</span>
-│   ├── ContractRenewalService  <span class="c">계약 갱신과 갱신 보험료 미리보기</span>
-│   ├── ContractPaymentService  <span class="c">납입(수납)과 납입 내역, 완납해야 승인</span>
-│   ├── ContractEndorsementService  <span class="c">계약자/피보험자 변경(배서)과 배서 이력</span>
-│   ├── ContractSupport         <span class="c">사번 정규화 · 조회 범위 · 페이징 검증 공통 규칙</span>
-│   └── dto
-│       ├── ContractApplyRequest
-│       ├── CoverageRequest
-│       ├── ContractApplyResponse
-│       ├── ContractInquiryRequest
-│       ├── ContractInquiryResponse
-│       ├── CoverageResponse
-│       ├── ContractStatusChangeRequest
-│       ├── ContractStatusChangeResponse
-│       ├── ContractListRequest
-│       ├── ContractListResponse
-│       ├── ContractSummaryResponse
-│       ├── StatusHistoryInquiryRequest
-│       ├── StatusHistoryPageResponse
-│       ├── StatusHistoryResponse
-│       ├── ContractEndorseRequest
-│       ├── ContractEndorseResponse
-│       ├── EndorsementHistoryRequest
-│       └── EndorsementHistoryPageResponse
-├── premium
-│   ├── PremiumService          <span class="c">요율 조회 → 담보별 보험료 · 합계 산출</span>
-│   ├── PremiumAdminService     <span class="c">요율/계수 조회 · 개정 · 신규 (감사 이력, 재전송 안전)</span>
-│   ├── PremiumCalculator       <span class="c">가입금액 × 연 요율 × 요율 계수 × 일수 ÷ 365</span>
-│   ├── RefundCalculator        <span class="c">총보험료 × 남은 일수 ÷ 보험기간 일수</span>
-│   └── dto
-│       ├── PremiumQuoteRequest
-│       ├── PremiumQuoteResponse
-│       ├── RatingInput
-│       ├── AppliedFactor
-│       ├── RateListRequest · RateListResponse
-│       ├── RateRevisionRequest · RateRevisionResponse
-│       └── FactorListRequest · FactorListResponse · FactorRevisionRequest · FactorRevisionResponse
-└── sequence
-    ├── ContractNumberGenerator <span class="c">증권/청약번호 채번</span>
-    ├── ContractNumbers         <span class="c">채번 결과 record</span>
-    └── ProductType             <span class="c">CAR(01) · FIRE(02)</span>
+<span class="p">premium</span>                        <span class="c">보험료 산출 · 요율/계수/필수 계수 정책 관리</span>
+├── controller                  <span class="c">PremiumController · PremiumAdminController</span>
+├── service                     <span class="c">PremiumService · PremiumAdminService · PremiumCalculator · RefundCalculator · RatingFactorType</span>
+├── dto · domain · mapper
+<span class="p">product</span>                        <span class="c">상품과 담보 구성 · 판매기간</span>
+<span class="p">claim</span>                          <span class="c">사고 접수 · 손해사정 · 지급/면책/취하</span>
+<span class="p">medical</span>                        <span class="c">실손의료 중복 확인 · 영수증별 심사 계산</span>
+<span class="p">payout</span>                         <span class="c">펌뱅킹 지급 (계좌 검증, 이체, 결과 조회)</span>
+<span class="p">cms</span>                            <span class="c">CMS 자동이체 출금 동의</span>
+<span class="p">vacct</span>                          <span class="c">보험료 가상계좌 발급 · 입금 통지 처리</span>
+<span class="p">stats</span>                          <span class="c">손해율 · 요율 영향 · IBNR (읽기 전용 집계)</span>
+<span class="p">work</span>                           <span class="c">대시보드 · 할 일 · 갱신 대상</span>
+  └─ 위 도메인은 모두 contract 와 같은 controller / service / dto / domain / mapper 구성이고, 필요 없는 하위 패키지는 없다
 
-<span class="p">domain</span>                         <span class="c">영속 계층 · 엔티티와 Repository</span>
-├── premium
-│   ├── PremiumRate             <span class="c">TB_PRM_RATE (적용 기간별 연 요율)</span>
-│   ├── PremiumRateRepository
-│   ├── PremiumFactor           <span class="c">TB_PRM_FACTOR (요율 계수)</span>
-│   ├── PremiumFactorPolicy     <span class="c">TB_PRM_FACTOR_POLICY (필수 계수 정책)</span>
-│   ├── PremiumFactorRepository
-│   ├── PremiumAudit            <span class="c">TB_PRM_AUDIT (관리 감사 이력)</span>
-│   └── PremiumAuditRepository
-└── contract
-    ├── Contract                <span class="c">TB_CTR_LGD</span>
-    ├── ContractStatus          <span class="c">계약상태 10·20·30·90 와 허용 전이</span>
-    ├── ContractStatusHistory   <span class="c">TB_CTR_STAT_HIST</span>
-    ├── ContractEndorsement     <span class="c">TB_CTR_ENDORSE</span>
-    ├── ContractPayment         <span class="c">TB_CTR_PAYMENT</span>
-    ├── Coverage                <span class="c">TB_CTR_CVRG</span>
-    ├── ContractRepository
-    ├── ContractStatusHistoryRepository
-    ├── ContractEndorsementRepository
-    ├── ContractPaymentRepository
-    └── CoverageRepository
+<span class="p">batch</span>                          <span class="c">Spring Batch</span>
+├── controller                  <span class="c">BatchController  POST /api/batch/**</span>
+├── service                     <span class="c">BatchService (잡 실행) · BatchScheduler</span>
+├── job                         <span class="c">ReserveCloseJobConfig · PayoutReconJobConfig · CmsDebitJobConfig</span>
+├── dto · mapper
 
-<span class="p">common</span>                         <span class="c">공통 프레임워크</span>
-├── dto
-│   ├── CommonHeader            <span class="c">globalTxId · empId · responseCode · responseMsg</span>
-│   └── CommonMessage&lt;T&gt;
-├── exception
-│   ├── BusinessException
-│   └── GlobalExceptionHandler
-├── validation
-│   └── InputRules              <span class="c">업무 공통 입력 규칙 (코드 길이, 금액 형식)</span>
-├── security
-│   ├── SecurityConfig          <span class="c">JWT(HS256) 검증 · API별 역할 · 401/403 공통 전문</span>
-│   └── Roles                   <span class="c">AGENT · UNDERWRITER · OPERATOR · ADMIN</span>
-└── web
-    ├── CommonHeaderRequestBodyAdvice
-    ├── CommonHeaderContext
-    ├── CommonMessages          <span class="c">전문 바디 꺼내기 · 정상 응답 전문 만들기</span>
-    ├── LogSanitizer            <span class="c">로그에 남기는 클라이언트 값의 줄바꿈·길이 정리</span>
-    └── MdcClearFilter          <span class="c">요청 종료 시 MDC 거래 ID 제거</span>
+<span class="p">ext</span>                            <span class="c">대외계 · 기관별 하위 패키지 안에 어댑터·관리 API·매퍼를 함께 둔다</span>
+├── fep                         <span class="c">FepGateway · FepInbound · FepAdminController · FepMapper</span>
+├── outbox                      <span class="c">OutboxSender · OutboxScheduler · ExtAdminController · OutboxMapper</span>
+├── bank · kcis · cms           <span class="c">기관별 클라이언트, 전문 레이아웃, 시뮬레이터</span>
+├── kidi                        <span class="c">보험개발원 실손 청구 수신 (KidiController)</span>
+└── FixedLengthCodec · TraceNumbers · ExternalAgencyException · SimulatorMapper  <span class="c">기관 공용</span>
 
-config
-└── BusinessClockConfig         <span class="c">업무 시간대(Asia/Seoul) Clock 빈</span></pre>
+<span class="p">common</span>                         <span class="c">도메인에 속하지 않는 공통 코드</span>
+├── config                      <span class="c">BusinessClockConfig · OpenApiConfig</span>
+├── dto · web · exception       <span class="c">공통 전문(CommonHeader/CommonMessage), 헤더 처리, 예외 변환</span>
+├── security                    <span class="c">SecurityConfig · Roles · JWT 검증</span>
+├── ratelimit · paging · validation
+└── sequence                    <span class="c">ContractNumberGenerator · SequenceMapper (증권·청약·사고번호 채번, 여러 도메인 공용)</span></pre>
   </section>
 
   <!-- 5. 오류코드 / 테스트 -->

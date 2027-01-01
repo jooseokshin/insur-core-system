@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 현업 화면 집계 (읽기 전용). 인덱스는 V19 -->
-<mapper namespace="com.insur.insurcoresystem.mapper.work.WorkMapper">
+<mapper namespace="com.insur.insurcoresystem.work.mapper.WorkMapper">
 
     <!-- 본인 접수 계약만 (C = TB_CTR_LGD) -->
     <sql id="owner"><if test="c.owner != null">AND C.REG_EMP_ID = #{c.owner}</if></sql>
@@ -30,7 +30,7 @@
         <if test="c.insrClsCd != null">AND C.INSR_CLS_CD = #{c.insrClsCd}</if>
     </sql>
 
-    <select id="countByStatus" resultType="com.insur.insurcoresystem.service.work.dto.DashboardResponse$StatusCount">
+    <select id="countByStatus" resultType="com.insur.insurcoresystem.work.dto.DashboardResponse$StatusCount">
         SELECT C.CTR_STAT_CD, COUNT(*) AS COUNT, COALESCE(SUM(C.TOTAL_PREMIUM), 0) AS TOTAL_PREMIUM
           FROM TB_CTR_LGD C
          WHERE 1 = 1 <include refid="owner"/>
@@ -38,7 +38,7 @@
          ORDER BY C.CTR_STAT_CD
     </select>
 
-    <select id="todayStats" resultType="com.insur.insurcoresystem.service.work.dto.DashboardResponse$Today">
+    <select id="todayStats" resultType="com.insur.insurcoresystem.work.dto.DashboardResponse$Today">
         SELECT (SELECT COUNT(*) FROM TB_CTR_LGD C
                  WHERE C.SYS_REG_DT &gt;= #{c.dayStart} AND C.SYS_REG_DT &lt; #{c.dayEnd} <include refid="owner"/>) AS APPLIED_COUNT,
                (SELECT COALESCE(SUM(C.TOTAL_PREMIUM), 0) FROM TB_CTR_LGD C
@@ -55,7 +55,7 @@
                  WHERE X.PAID_DT &gt;= #{c.dayStart} AND X.PAID_DT &lt; #{c.dayEnd} <include refid="owner"/>) AS PAID_AMOUNT
     </select>
 
-    <select id="claimCounts" resultType="com.insur.insurcoresystem.service.work.dto.DashboardResponse$Claims">
+    <select id="claimCounts" resultType="com.insur.insurcoresystem.work.dto.DashboardResponse$Claims">
         SELECT COUNT(*) FILTER (WHERE X.CLM_STAT_CD = '10') AS REPORTED_COUNT,
                COUNT(*) FILTER (WHERE X.CLM_STAT_CD = '20') AS ASSESSED_COUNT,
                COUNT(*) FILTER (WHERE X.CLM_STAT_CD = '20' AND X.TOTAL_PAY_AMT &gt; #{c.threshold}) AS HIGH_VALUE_PENDING_COUNT,
@@ -71,7 +71,7 @@
         SELECT COUNT(*) FROM TB_CTR_LGD C <include refid="paidJoin"/> WHERE <include refid="todoCondition"/>
     </select>
 
-    <select id="findTodo" resultType="com.insur.insurcoresystem.mapper.work.WorkMapper$TodoRow">
+    <select id="findTodo" resultType="com.insur.insurcoresystem.work.mapper.WorkMapper$TodoRow">
         SELECT C.CONTRACT_NO, C.APPL_NO, C.INSR_CLS_CD, C.POLICYHOLDER_ID, C.START_DATE, C.TOTAL_PREMIUM,
                COALESCE(P.PAID, 0) AS PAID, C.SYS_REG_DT, C.REG_EMP_ID
           FROM TB_CTR_LGD C <include refid="paidJoin"/>
@@ -84,7 +84,7 @@
         SELECT COUNT(*) FROM TB_CTR_LGD C WHERE <include refid="renewalCondition"/>
     </select>
 
-    <select id="findRenewalTargets" resultType="com.insur.insurcoresystem.mapper.work.WorkMapper$RenewalRow">
+    <select id="findRenewalTargets" resultType="com.insur.insurcoresystem.work.mapper.WorkMapper$RenewalRow">
         SELECT C.CONTRACT_NO, C.INSR_CLS_CD, C.POLICYHOLDER_ID, C.INSURED_ID, C.START_DATE, C.END_DATE, C.TOTAL_PREMIUM, C.REG_EMP_ID
           FROM TB_CTR_LGD C
          WHERE <include refid="renewalCondition"/>

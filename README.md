@@ -23,7 +23,7 @@
 | 고객 화면 | `channel-web/` | 다이렉트 고객 사이트(React + Vite). 상품·견적, 모의 본인인증 가입, 청약, 내 계약과 가상계좌 안내 |
 | 앱 화면 | `channel-mobile-web/` | 모바일 앱을 흉내 낸 휴대폰 폭 화면(React + Vite). 웹과 같은 계정으로 앱 토큰(액세스 + 리프레시) 로그인 |
 
-데이터 접근은 MyBatis(SQL 매퍼) 구조입니다. SQL 은 모두 `src/main/resources/mapper/<업무>/XxxMapper.xml` 에 있고, 서비스는 `mapper` 패키지의 매퍼 인터페이스를 부릅니다(인증 서버도 같은 방식). 스키마는 Flyway 마이그레이션이 관리합니다.
+데이터 접근은 MyBatis(SQL 매퍼) 구조입니다. SQL 은 모두 `src/main/resources/mapper/<업무>/XxxMapper.xml` 에 있고, 서비스는 같은 도메인의 `mapper` 패키지에 있는 매퍼 인터페이스(`@Mapper`)를 부릅니다(인증 서버도 같은 방식). 코어 패키지는 계층이 아니라 업무 도메인별(`contract`, `claim`, `premium` …)로 나뉘고, 각 도메인 안이 `controller` · `service` · `dto` · `domain` · `mapper` 로 나뉩니다. 스키마는 Flyway 마이그레이션이 관리합니다.
 
 로그인은 OAuth 2.1 인가 코드 + PKCE 흐름입니다. 화면은 비밀번호를 받지 않고 인증 서버의 로그인 화면으로 보냈다가, 돌아온 인가 코드를 토큰으로 바꿉니다. 인증 서버는 토큰을 RS256 개인키로 서명하고, 코어는 인증 서버의 공개키(`/auth/oauth2/jwks`)로 검증합니다. 공유 비밀키가 없으므로 검증하는 서버가 늘어나도 토큰을 만들 수 있는 곳은 인증 서버 하나입니다.
 

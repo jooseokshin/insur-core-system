@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 배치: 실행 이력(BATCH_*), 지급준비금 결산, 지급 대사 -->
-<mapper namespace="com.insur.insurcoresystem.mapper.batch.BatchMapper">
+<mapper namespace="com.insur.insurcoresystem.batch.mapper.BatchMapper">
 
     <select id="findExecutionIds" resultType="long">
         SELECT E.JOB_EXECUTION_ID FROM BATCH_JOB_EXECUTION E JOIN BATCH_JOB_INSTANCE I ON I.JOB_INSTANCE_ID = E.JOB_INSTANCE_ID
@@ -10,13 +10,13 @@
          LIMIT #{limit}
     </select>
 
-    <select id="findExecution" resultType="com.insur.insurcoresystem.mapper.batch.BatchMapper$ExecutionHead">
+    <select id="findExecution" resultType="com.insur.insurcoresystem.batch.mapper.BatchMapper$ExecutionHead">
         SELECT I.JOB_NAME, E.STATUS, E.EXIT_CODE, E.EXIT_MESSAGE, E.START_TIME, E.END_TIME
           FROM BATCH_JOB_EXECUTION E JOIN BATCH_JOB_INSTANCE I ON I.JOB_INSTANCE_ID = E.JOB_INSTANCE_ID
          WHERE E.JOB_EXECUTION_ID = #{jobExecutionId}
     </select>
 
-    <select id="findSteps" resultType="com.insur.insurcoresystem.batch.BatchService$StepSummary">
+    <select id="findSteps" resultType="com.insur.insurcoresystem.batch.service.BatchService$StepSummary">
         SELECT STEP_NAME, STATUS, READ_COUNT, WRITE_COUNT, FILTER_COUNT, COMMIT_COUNT FROM BATCH_STEP_EXECUTION
          WHERE JOB_EXECUTION_ID = #{jobExecutionId} ORDER BY STEP_EXECUTION_ID
     </select>
@@ -53,7 +53,7 @@
                 #{p.caseReserve}, #{p.cdf}, #{p.clUltimate}, #{p.bfUltimate, jdbcType=NUMERIC}, #{p.method}, #{p.ibnr})
     </insert>
 
-    <select id="findCloses" resultType="com.insur.insurcoresystem.batch.BatchService$CloseRow">
+    <select id="findCloses" resultType="com.insur.insurcoresystem.batch.service.BatchService$CloseRow">
         SELECT CLOSE_DT, INSR_CLS_CD, PAID_AMT, CASE_RSV, IBNR_CL, IBNR_BF, IBNR_AMT, TOTAL_RSV, ELR, JOB_EXECUTION_ID, CLOSE_TM, CLOSE_EMP_ID
           FROM TB_RSV_CLOSE
         <choose>
@@ -81,7 +81,7 @@
     </insert>
 
     <!-- 커서 읽기 (MyBatisCursorItemReader). 반환 행: 거래고유번호, 지급 번호·상태·금액(우리), 은행 금액 -->
-    <select id="reconSources" resultType="com.insur.insurcoresystem.batch.PayoutReconJobConfig$ReconSource" fetchSize="100">
+    <select id="reconSources" resultType="com.insur.insurcoresystem.batch.job.PayoutReconJobConfig$ReconSource" fetchSize="100">
         SELECT COALESCE(P.TRACE_NO, B.TRACE_NO) AS TRACE_NO, P.PAYOUT_ID, P.STAT_CD AS OUR_STAT, P.PAY_AMT AS OUR_AMT,
                B.AMOUNT AS BANK_AMT
           FROM (SELECT * FROM TB_PAY_OUT
@@ -97,7 +97,7 @@
                 #{r.ourAmt, jdbcType=NUMERIC}, #{r.bankAmt, jdbcType=NUMERIC}, #{jobExecutionId}, #{now})
     </insert>
 
-    <select id="findReconResults" resultType="com.insur.insurcoresystem.batch.BatchService$ReconResult">
+    <select id="findReconResults" resultType="com.insur.insurcoresystem.batch.service.BatchService$ReconResult">
         SELECT R.RECON_DT, R.TRACE_NO, R.PAYOUT_ID, R.RESULT_CD, R.OUR_STAT_CD, R.OUR_AMT, R.BANK_AMT, P.SRC_TYPE, P.SRC_NO,
                R.JOB_EXECUTION_ID
           FROM TB_PAY_RECON R LEFT JOIN TB_PAY_OUT P ON P.PAYOUT_ID = R.PAYOUT_ID

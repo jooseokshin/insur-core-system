@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 통계 (읽기 전용): 손해율, 요율 영향, IBNR -->
-<mapper namespace="com.insur.insurcoresystem.mapper.stats.StatsMapper">
+<mapper namespace="com.insur.insurcoresystem.stats.mapper.StatsMapper">
 
     <!--
         경과보험료 노출: 계약 담보마다 보험기간 일수와 [fromDate, toExcl) 안에서 보장한 일수.
@@ -43,7 +43,7 @@
         </trim>
     </sql>
 
-    <select id="aggregateEarned" resultType="com.insur.insurcoresystem.mapper.stats.StatsMapper$EarnedRow">
+    <select id="aggregateEarned" resultType="com.insur.insurcoresystem.stats.mapper.StatsMapper$EarnedRow">
         SELECT <include refid="groupColumns"/>
                COUNT(DISTINCT CONTRACT_NO) AS CNT, COALESCE(SUM(PREM * EXPOSED_DAYS / NULLIF(TERM_DAYS, 0)), 0) AS EARNED
           FROM (<include refid="exposure"/>) E
@@ -51,7 +51,7 @@
         <include refid="groupBy"/>
     </select>
 
-    <select id="aggregateLosses" resultType="com.insur.insurcoresystem.mapper.stats.StatsMapper$LossRow">
+    <select id="aggregateLosses" resultType="com.insur.insurcoresystem.stats.mapper.StatsMapper$LossRow">
         SELECT <include refid="groupColumns"/>
                COUNT(DISTINCT CLM_NO) AS CNT, COALESCE(SUM(PAID), 0) AS PAID, COALESCE(SUM(OUTSTANDING), 0) AS OUTSTANDING
           FROM (<include refid="losses"/>) X
@@ -64,14 +64,14 @@
          WHERE EXPOSED_DAYS &gt; 0 AND INSR_CLS_CD = #{insrClsCd}
     </select>
 
-    <select id="currentTariff" resultType="com.insur.insurcoresystem.mapper.stats.StatsMapper$TariffRow">
+    <select id="currentTariff" resultType="com.insur.insurcoresystem.stats.mapper.StatsMapper$TariffRow">
         SELECT CVRG_CD, CVRG_NM, ANNUAL_RATE
           FROM TB_PRM_RATE
          WHERE INSR_CLS_CD = #{insrClsCd} AND EFF_FROM &lt;= #{today} AND (EFF_TO IS NULL OR EFF_TO &gt;= #{today})
          ORDER BY CVRG_CD
     </select>
 
-    <select id="revisions" resultType="com.insur.insurcoresystem.mapper.stats.StatsMapper$RevisionRow">
+    <select id="revisions" resultType="com.insur.insurcoresystem.stats.mapper.StatsMapper$RevisionRow">
         SELECT 'RATE' AS KIND, CVRG_CD AS TARGET, EFF_FROM FROM TB_PRM_RATE
          WHERE INSR_CLS_CD = #{insrClsCd} AND (EFF_FROM &gt; #{fromDate} AND EFF_FROM &lt;= #{toDate} OR EFF_FROM &gt; #{today})
         UNION ALL
@@ -80,7 +80,7 @@
          ORDER BY 3, 1, 2
     </select>
 
-    <select id="inForce" resultType="com.insur.insurcoresystem.mapper.stats.StatsMapper$InForceRow">
+    <select id="inForce" resultType="com.insur.insurcoresystem.stats.mapper.StatsMapper$InForceRow">
         SELECT <choose><when test="byCoverage">V.CVRG_CD</when><otherwise>CAST(NULL AS VARCHAR)</otherwise></choose> AS CVRG_CD,
                COUNT(DISTINCT L.CONTRACT_NO) AS CNT,
                COALESCE(SUM(V.PREM), 0) AS PREM,
@@ -97,7 +97,7 @@
         <if test="byCoverage">GROUP BY V.CVRG_CD</if>
     </select>
 
-    <select id="paidClaims" resultType="com.insur.insurcoresystem.mapper.stats.StatsMapper$PaidClaimRow">
+    <select id="paidClaims" resultType="com.insur.insurcoresystem.stats.mapper.StatsMapper$PaidClaimRow">
         SELECT C.ACDT_DT, CAST(C.DECIDE_DT AS DATE) AS PAID_DT, C.TOTAL_PAY_AMT
           FROM TB_CLM C JOIN TB_CTR_LGD L ON L.CONTRACT_NO = C.CONTRACT_NO
          WHERE L.INSR_CLS_CD = #{insrClsCd} AND C.CLM_STAT_CD = '40' AND C.TOTAL_PAY_AMT &gt; 0
@@ -105,7 +105,7 @@
     </select>
 
     <!-- 재사정하면 금액을 덮어쓰므로 과거 시점의 정확한 추산액이 아니라 근사다 -->
-    <select id="caseReserves" resultType="com.insur.insurcoresystem.mapper.stats.StatsMapper$CaseReserveRow">
+    <select id="caseReserves" resultType="com.insur.insurcoresystem.stats.mapper.StatsMapper$CaseReserveRow">
         SELECT C.ACDT_DT,
                CASE WHEN C.ADJ_DT &lt; #{evalExcl} AND C.TOTAL_PAY_AMT IS NOT NULL AND C.CLM_STAT_CD IN ('20', '40')
                     THEN C.TOTAL_PAY_AMT ELSE C.TOTAL_CLAIM_AMT END AS RSV

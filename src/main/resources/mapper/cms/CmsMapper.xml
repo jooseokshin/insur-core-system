@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 보험료 자동이체: TB_CMS_MANDATE, TB_CMS_DEBIT, TB_CMS_FILE -->
-<mapper namespace="com.insur.insurcoresystem.mapper.cms.CmsMapper">
+<mapper namespace="com.insur.insurcoresystem.cms.mapper.CmsMapper">
 
     <select id="findMandateContractByTx" resultType="string">
         SELECT CONTRACT_NO FROM TB_CMS_MANDATE WHERE GLOBAL_TX_ID = #{globalTxId}
@@ -23,7 +23,7 @@
          WHERE CONTRACT_NO = #{contractNo} AND STAT_CD IN ('10', '20', '30')
     </update>
 
-    <select id="findLatestMandate" resultType="com.insur.insurcoresystem.service.cms.dto.AutoDebitResponse$Mandate">
+    <select id="findLatestMandate" resultType="com.insur.insurcoresystem.cms.dto.AutoDebitResponse$Mandate">
         SELECT MANDATE_ID, STAT_CD, PAYER_NM, BANK_CD, ACCOUNT_MASK, CONSENT_METHOD, CONSENT_DT, CONSENT_REF, RESULT_CD, RESULT_MSG,
                INHERITED_FROM, REG_EMP_ID, REG_DT, DONE_DT, CANCEL_DT
           FROM TB_CMS_MANDATE WHERE CONTRACT_NO = #{contractNo}
@@ -31,7 +31,7 @@
          LIMIT 1
     </select>
 
-    <select id="findRecentDebits" resultType="com.insur.insurcoresystem.service.cms.dto.AutoDebitResponse$Debit">
+    <select id="findRecentDebits" resultType="com.insur.insurcoresystem.cms.dto.AutoDebitResponse$Debit">
         SELECT DEBIT_ID, DEBIT_DT, AMOUNT, ATTEMPT_NO, STAT_CD, RESULT_CD, RESULT_MSG, PAYMENT_ID
           FROM TB_CMS_DEBIT WHERE CONTRACT_NO = #{contractNo}
          ORDER BY DEBIT_ID DESC
@@ -53,7 +53,7 @@
 
     <!-- ==== 출금 배치 (cmsDebitJob) ==== -->
 
-    <select id="lockPendingMandates" resultType="com.insur.insurcoresystem.mapper.cms.CmsMapper$PendingMandate">
+    <select id="lockPendingMandates" resultType="com.insur.insurcoresystem.cms.mapper.CmsMapper$PendingMandate">
         SELECT MANDATE_ID, CONTRACT_NO, BANK_CD, ACCOUNT_ENC, PAYER_NM, CONSENT_METHOD, CONSENT_DT
           FROM TB_CMS_MANDATE WHERE STAT_CD = '10' ORDER BY MANDATE_ID FOR UPDATE
     </select>
@@ -73,7 +73,7 @@
     </update>
 
     <!-- 커서 읽기 (MyBatisCursorItemReader) -->
-    <select id="dueContracts" resultType="com.insur.insurcoresystem.batch.CmsDebitJobConfig$DueContract" fetchSize="100">
+    <select id="dueContracts" resultType="com.insur.insurcoresystem.batch.job.CmsDebitJobConfig$DueContract" fetchSize="100">
         SELECT L.CONTRACT_NO, M.MANDATE_ID,
                L.TOTAL_PREMIUM - COALESCE((SELECT SUM(P.PAY_AMT) FROM TB_CTR_PAYMENT P WHERE P.CONTRACT_NO = L.CONTRACT_NO), 0) AS REMAINING,
                (SELECT COUNT(*) FROM TB_CMS_DEBIT D WHERE D.MANDATE_ID = M.MANDATE_ID AND D.STAT_CD = '80') AS FAILS,
@@ -91,7 +91,7 @@
         ON CONFLICT (CONTRACT_NO, DEBIT_DT) DO NOTHING
     </insert>
 
-    <select id="lockDebitsToSend" resultType="com.insur.insurcoresystem.mapper.cms.CmsMapper$DebitToSend">
+    <select id="lockDebitsToSend" resultType="com.insur.insurcoresystem.cms.mapper.CmsMapper$DebitToSend">
         SELECT D.DEBIT_ID, D.CONTRACT_NO, D.AMOUNT, M.BANK_CD, M.ACCOUNT_ENC
           FROM TB_CMS_DEBIT D JOIN TB_CMS_MANDATE M ON M.MANDATE_ID = D.MANDATE_ID
          WHERE D.DEBIT_DT = #{debitDt} AND D.STAT_CD = '10'
@@ -107,7 +107,7 @@
         SELECT COUNT(*) FROM TB_CMS_DEBIT WHERE DEBIT_DT = #{debitDt} AND STAT_CD = '20'
     </select>
 
-    <select id="lockSentDebit" resultType="com.insur.insurcoresystem.mapper.cms.CmsMapper$SentDebit">
+    <select id="lockSentDebit" resultType="com.insur.insurcoresystem.cms.mapper.CmsMapper$SentDebit">
         SELECT DEBIT_ID, AMOUNT FROM TB_CMS_DEBIT
          WHERE DEBIT_DT = #{debitDt} AND CONTRACT_NO = #{contractNo} AND STAT_CD = '20'
          FOR UPDATE
@@ -129,7 +129,7 @@
         VALUES (#{fileType}, #{fileDt}, #{direction}, #{recordCount}, #{totalAmt}, #{bytes}, #{fileHash}, #{jobExecutionId}, #{createdDt})
     </insert>
 
-    <select id="findDayDebits" resultType="com.insur.insurcoresystem.batch.BatchService$CmsDebitRow">
+    <select id="findDayDebits" resultType="com.insur.insurcoresystem.batch.service.BatchService$CmsDebitRow">
         SELECT D.DEBIT_ID, D.CONTRACT_NO, D.AMOUNT, D.ATTEMPT_NO, D.STAT_CD, D.RESULT_CD, D.RESULT_MSG, D.PAYMENT_ID,
                M.BANK_CD, M.ACCOUNT_MASK, M.PAYER_NM
           FROM TB_CMS_DEBIT D JOIN TB_CMS_MANDATE M ON M.MANDATE_ID = D.MANDATE_ID
@@ -137,7 +137,7 @@
          ORDER BY CASE WHEN D.STAT_CD = '30' THEN 1 ELSE 0 END, D.DEBIT_ID
     </select>
 
-    <select id="findDayFiles" resultType="com.insur.insurcoresystem.batch.BatchService$CmsFileRow">
+    <select id="findDayFiles" resultType="com.insur.insurcoresystem.batch.service.BatchService$CmsFileRow">
         SELECT FILE_TYPE, DIRECTION, RECORD_COUNT, TOTAL_AMT, BYTES, FILE_HASH, JOB_EXECUTION_ID, CREATED_DT
           FROM TB_CMS_FILE WHERE FILE_DT = #{debitDt} ORDER BY FILE_ID
     </select>

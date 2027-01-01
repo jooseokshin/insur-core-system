@@ -1,6 +1,5 @@
 package com.insur.insurcoresystem.ext.fep;
 
-import com.insur.insurcoresystem.mapper.ext.FepMapper;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDateTime;

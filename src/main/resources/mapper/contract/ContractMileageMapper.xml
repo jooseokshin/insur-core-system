@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 마일리지 특약 주행거리 TB_CTR_MILEAGE -->
-<mapper namespace="com.insur.insurcoresystem.mapper.contract.ContractMileageMapper">
+<mapper namespace="com.insur.insurcoresystem.contract.mapper.ContractMileageMapper">
 
     <sql id="columns">
         CONTRACT_NO, MIL_STAT_CD, START_ODO_KM, START_REG_DT, START_EMP_ID, START_TX_ID, END_ODO_KM, END_REG_DT, END_EMP_ID,
         END_TX_ID, DRIVEN_KM, ANNUAL_KM, REFUND_RATE, REFUND_BASE_PREM, REFUND_AMT
     </sql>
 
-    <select id="findById" resultType="com.insur.insurcoresystem.domain.contract.ContractMileage">
+    <select id="findById" resultType="com.insur.insurcoresystem.contract.domain.ContractMileage">
         SELECT <include refid="columns"/> FROM TB_CTR_MILEAGE WHERE CONTRACT_NO = #{contractNo}
     </select>
 
-    <select id="findByStartTxId" resultType="com.insur.insurcoresystem.domain.contract.ContractMileage">
+    <select id="findByStartTxId" resultType="com.insur.insurcoresystem.contract.domain.ContractMileage">
         SELECT <include refid="columns"/> FROM TB_CTR_MILEAGE WHERE START_TX_ID = #{startTxId}
     </select>
 
-    <select id="findByEndTxId" resultType="com.insur.insurcoresystem.domain.contract.ContractMileage">
+    <select id="findByEndTxId" resultType="com.insur.insurcoresystem.contract.domain.ContractMileage">
         SELECT <include refid="columns"/> FROM TB_CTR_MILEAGE WHERE END_TX_ID = #{endTxId}
     </select>
 

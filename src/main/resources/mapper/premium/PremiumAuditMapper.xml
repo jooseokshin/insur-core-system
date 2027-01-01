@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- 요율 관리 감사 이력 TB_PRM_AUDIT -->
-<mapper namespace="com.insur.insurcoresystem.mapper.premium.PremiumAuditMapper">
+<mapper namespace="com.insur.insurcoresystem.premium.mapper.PremiumAuditMapper">
 
     <sql id="columns">AUDIT_ID, TARGET_TYPE, TARGET_KEY, ACTION, BEFORE_VAL, AFTER_VAL, EFF_FROM, EMP_ID, GLOBAL_TX_ID, CHG_DT</sql>
 
-    <select id="findByTargetTypeAndGlobalTxId" resultType="com.insur.insurcoresystem.domain.premium.PremiumAudit">
+    <select id="findByTargetTypeAndGlobalTxId" resultType="com.insur.insurcoresystem.premium.domain.PremiumAudit">
         SELECT <include refid="columns"/> FROM TB_PRM_AUDIT
          WHERE TARGET_TYPE = #{targetType} AND GLOBAL_TX_ID = #{globalTxId}
          ORDER BY AUDIT_ID
@@ -22,7 +22,7 @@
         </where>
     </sql>
 
-    <select id="search" resultType="com.insur.insurcoresystem.domain.premium.PremiumAudit">
+    <select id="search" resultType="com.insur.insurcoresystem.premium.domain.PremiumAudit">
         SELECT <include refid="columns"/> FROM TB_PRM_AUDIT
         <include refid="searchWhere"/>
          ORDER BY CHG_DT DESC, AUDIT_ID DESC

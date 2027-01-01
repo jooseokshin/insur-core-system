@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <!-- FEP 기관 TB_FEP_INST, 전문 로그 TB_FEP_MSG_LOG -->
-<mapper namespace="com.insur.insurcoresystem.mapper.ext.FepMapper">
+<mapper namespace="com.insur.insurcoresystem.ext.fep.FepMapper">
 
     <select id="nextTraceSeq" resultType="long">
         SELECT nextval('SQ_EXT_TRACE')
@@ -15,7 +15,7 @@
         SELECT EXISTS (SELECT 1 FROM TB_FEP_INST WHERE INST_CD = #{instCd})
     </select>
 
-    <select id="findInstitutions" resultType="com.insur.insurcoresystem.mapper.ext.FepMapper$InstRow">
+    <select id="findInstitutions" resultType="com.insur.insurcoresystem.ext.fep.FepMapper$InstRow">
         SELECT I.INST_CD, I.INST_NM, I.SIGN_ON_YN, I.LAST_ECHO_DT, I.LAST_ECHO_OK, I.UPD_DT, I.UPD_EMP_ID,
                COUNT(L.LOG_ID) AS CNT,
                COUNT(L.LOG_ID) FILTER (WHERE L.RESULT_CD = 'ERROR') AS ERR,
@@ -43,7 +43,7 @@
                 #{reqHash}, #{errorMsg})
     </insert>
 
-    <select id="findMessageLogs" resultType="com.insur.insurcoresystem.mapper.ext.FepMapper$MessageLogRow">
+    <select id="findMessageLogs" resultType="com.insur.insurcoresystem.ext.fep.FepMapper$MessageLogRow">
         SELECT LOG_ID, INST_CD, DIRECTION, TX_TYPE, TRACE_NO, REQ_DT, ELAPSED_MS, RESULT_CD, RESPONSE_CD, REQ_BYTES, RES_BYTES, REQ_HASH, ERROR_MSG
           FROM TB_FEP_MSG_LOG
         <where>

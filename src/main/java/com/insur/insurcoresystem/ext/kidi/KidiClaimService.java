@@ -2,12 +2,12 @@ package com.insur.insurcoresystem.ext.kidi;
 
 import static com.insur.insurcoresystem.common.validation.InputRules.isInvalidCode;
 
+import com.insur.insurcoresystem.claim.dto.ClaimRequests;
+import com.insur.insurcoresystem.claim.dto.ClaimResponses;
+import com.insur.insurcoresystem.claim.service.ClaimService;
 import com.insur.insurcoresystem.common.exception.BusinessException;
-import com.insur.insurcoresystem.mapper.medical.MedicalMapper;
-import com.insur.insurcoresystem.service.claim.ClaimService;
-import com.insur.insurcoresystem.service.claim.dto.ClaimRequests;
-import com.insur.insurcoresystem.service.claim.dto.ClaimResponses;
-import com.insur.insurcoresystem.service.medical.MedicalClaimService;
+import com.insur.insurcoresystem.medical.mapper.MedicalMapper;
+import com.insur.insurcoresystem.medical.service.MedicalClaimService;
 import java.time.LocalDate;
 import java.util.List;
 import lombok.RequiredArgsConstructor;

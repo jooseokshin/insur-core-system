@@ -3,7 +3,6 @@ package com.insur.insurcoresystem.ext.outbox;
 import com.insur.insurcoresystem.ext.ExternalAgencyException;
 import com.insur.insurcoresystem.ext.kcis.KcisClient;
 import com.insur.insurcoresystem.ext.kcis.KcisLayouts;
-import com.insur.insurcoresystem.mapper.ext.OutboxMapper;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDateTime;

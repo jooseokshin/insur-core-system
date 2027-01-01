@@ -7,8 +7,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.insur.insurcoresystem.common.security.Roles;
 import com.insur.insurcoresystem.common.security.TestAuth;
-import com.insur.insurcoresystem.service.payout.PayoutSender;
-import com.insur.insurcoresystem.service.stats.ReserveIbnrFixture;
+import com.insur.insurcoresystem.payout.service.PayoutSender;
+import com.insur.insurcoresystem.stats.service.ReserveIbnrFixture;
 import com.jayway.jsonpath.JsonPath;
 import java.time.LocalDate;
 import java.time.ZoneId;
