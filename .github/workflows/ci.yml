@@ -43,14 +43,18 @@ jobs:
           --health-timeout 5s
           --health-retries 12
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
 
-      - uses: gradle/actions/setup-gradle@v4
+      # 캐시는 오픈소스(MIT) basic 방식을 쓴다. 기본값 enhanced 는 Gradle 의 독점 라이브러리(gradle-actions-caching)이고,
+      # 비공개 저장소에서는 무료 미리보기라 나중에 유료가 될 수 있다 (gradle/actions DISTRIBUTION.md)
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-provider: basic
 
       # 로컬 docker-compose 와 같이 DB 시간대를 Asia/Seoul 로 맞춘다 (JVM 기본 시간대·애플리케이션 시간대와 일치)
       - name: DB 시간대 설정
@@ -64,7 +68,7 @@ jobs:
 
       - name: 테스트 리포트 보관 (실패 시)
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: |
@@ -83,9 +87,9 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -102,9 +106,9 @@ jobs:
       run:
         working-directory: channel-web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -121,9 +125,9 @@ jobs:
       run:
         working-directory: channel-mobile-web
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: '22'
           cache: npm
@@ -138,7 +142,7 @@ jobs:
     timeout-minutes: 20
     needs: [backend, frontend, channel-web, channel-mobile-web]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: 코어 이미지
         run: docker build -t insur-core:ci -f Dockerfile .
